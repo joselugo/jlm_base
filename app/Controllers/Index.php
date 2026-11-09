@@ -55,18 +55,13 @@ public function __construct(){
 
       $tipoacceso = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso('HOME'));
       $check = $this->model_sistema->get_check($_SESSION['id_usuario8291']);
+      // Widgets de Inicio (permiso.clave). Misma lista en Dashboard::get_data.
       $permisos = [
-        "WIDGET CLIENTES_ONLINE" => false,
         "WIDGET TRANSACCIONES" => false,
         "WIDGET FACTURAS NO PAGADAS" => false,
-        "WIDGET TICKETS SOPORTE" => false,
-        "WIDGET TRAFICO DE CLIENTES" => false,
         "WIDGET RESUMEN DEL SISTEMA" => false,
         "WIDGET ULTIMOS PAGOS" => false,
-        "WIDGET ULTIMOS CLIENTES CONECTADOS" => false,
-        "WIDGET DATOS DEL SERVIDOR" => false,
         "WIDGET RESUMEN DE FACTURACION" => false,
-        "WIDGET EMISORES" => false
       ];
       $permiso_dashboard = false;
       foreach ($permisos as $key => $value) {
@@ -79,39 +74,10 @@ public function __construct(){
       }
 
       if ($permiso_dashboard and !$check) {
-        $hoy = date('d-m-Y');
-        $emisores_body = "";
         $usuario = $this->model_dashboard->get_nombre_user($_SESSION['id_usuario8291']);
-        $emisores = $this->model_dashboard->get_emisores();
-        $data_grafico = array();
-        $fechas = array();
-        for ($i = 6; $i >= 0; $i--) {
-          $fechas[] = date('Y-m-d', strtotime($hoy . "- $i days"));
-        }
 
         if ($usuario) {
           $data['nombre'] = $usuario->username;
-          if ($emisores) {
-            foreach ($emisores as $value) {
-              $id = $value->id;
-              $nombre = $value->nombre;
-              $ip = $value->ip;
-              $equipo = $value->equipo;
-              $estado = $value->estado_netium == 1 ? 'EN LINEA' : 'DESCONECTADO';
-              $style = $value->estado_netium == 1 ? 'success' : 'danger';
-              $emisores_body .= "
-            <tr>
-              <td tabindex=\"0\"><a href=\"#gestion_red/editar_emisor?idemisor=$id\" data-toggle=\"ajax\" style=\"color:#333\">$nombre</a></td>
-              <td style=\"\">$equipo</td>
-              <td style=\"\"><a href=\"http://$ip\" target=\"_Blank\">$ip</a></td>
-              <td class=\"sorting_1\"><span class=\"label label-pill label-$style\">$estado</span></td>
-              <td><a style=\"margin-right: 5px;\" data-toggle=\"tooltip\" title=\"\" class=\"btn btn-default btn-icon btn-sm\" onclick=\"getmodal('gestion_red/modal_grafica_ping?idemisor=$id','Grafica','lg')\" data-original-title=\"Gr�fico ping\"><i class=\"fas fa-chart-bar\"></i></a></td>
-            </tr>";
-            }
-            $data['emisores'] = $emisores_body;
-          } else {
-            $data['emisores'] = array();
-          }
           $data['permisos'] = $permisos;
 
           return view('dashboard/home', $data);
@@ -180,18 +146,6 @@ public function __construct(){
 		else $this->seguridad->login_back();
 	}
 
-	protected function mib(){
-	  
-         $response = shell_exec("/var/www/html/cron_finalizados_netium/telnet.sh");
-        //Response of the nslookup
-        //echo nl2br($response);
-        echo "<div style='background:black; color:white'>".nl2br($response)."<div>";
-
-
-
-
-
-}
 
 
 }

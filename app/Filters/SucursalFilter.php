@@ -30,7 +30,11 @@ class SucursalFilter implements FilterInterface
 
     /**
      * "controlador/metodo" (minúsculas) => [parámetro => tipo].
-     * Tipos: cliente, factura, ticket, instalacion, cotizacion, servicio, onu, router.
+     * Tipos: cliente, factura, instalacion, cotizacion, servicio, evento.
+     *
+     * instalacion y servicio protegen rutas heredadas del ISP (Clientes, Herramientas,
+     * Herramientas_mikrotik) que siguen respondiendo por URL aunque no estén en el menú.
+     * Se retiran cuando se eliminen esos controladores.
      */
     private const POR_RUTA = [
         // Ficha y pestañas del cliente: "id" es el cliente
@@ -73,10 +77,6 @@ class SucursalFilter implements FilterInterface
         'finanzas/transacciones' => ['id' => 'factura'],
         'finanzas/viewuser' => ['id' => 'factura'],
         'clientes_facturacion/ver_factura' => ['id' => 'factura'],
-        // Tickets (soporte)
-        'ticket/view_ticket' => ['id' => 'ticket'],
-        'ticket/popover' => ['id' => 'ticket'],
-        'ticket/delete_ticket' => ['id' => 'ticket'],
         // Instalaciones
         'clientes/add_materials' => ['id' => 'instalacion'],
         'clientes/instalaciones_a' => ['id' => 'instalacion'],
@@ -99,18 +99,7 @@ class SucursalFilter implements FilterInterface
         'herramientas/rebootmodemestatus' => ['id' => 'servicio'],
         'herramientas/viewmodem' => ['id' => 'servicio'],
         'herramientas_mikrotik/modal_ping' => ['id' => 'servicio'],
-        // ONUs (sucursal del cliente al que están asignadas)
-        'fiber/info_onu' => ['id' => 'onu'],
-        'fiber/reboot_onu' => ['id' => 'onu'],
-        'fiber/edit_only_system' => ['id' => 'onu'],
-        'fiber/delete_onu' => ['id' => 'onu'],
-        'fiber/update_onu_sistema' => ['id' => 'onu'],
-        'fiber/get_onu_estado' => ['id' => 'onu'],
-        // Routers
-        'gestion_red/get_addresslist' => ['id' => 'router'],
-        'gestion_red/get_leases' => ['id' => 'router'],
-        'gestion_red/save_server_general' => ['id' => 'router'],
-        'gestion_red/editar_server' => ['id' => 'router'],
+        // Eventos: las rutas que reciban el id de un evento se agregan aquí (desde F2)
     ];
 
     public function before(RequestInterface $request, $arguments = null)
@@ -140,48 +129,26 @@ class SucursalFilter implements FilterInterface
     }
 
     /**
-     * Sucursal del registro (para routers, lista de sucursales), o null si no existe.
-     *
-     * @return int|list<int>|null
+     * Sucursal del registro, o null si no existe.
      */
-    private function sucursalDe(string $tipo, int $id): int|array|null
+    private function sucursalDe(string $tipo, int $id): ?int
     {
         $db = db_connect();
         $fila = match ($tipo) {
             'cliente'     => $db->table('usuarios2')->select('sucursal')->where('id', $id)->get()->getRow(),
             'factura'     => $db->table('facturas f')->select('u.sucursal')->join('usuarios2 u', 'u.id = f.idcliente')->where('f.id', $id)->get()->getRow(),
-            'ticket'      => $db->table('soporte s')->select('u.sucursal')->join('usuarios2 u', 'u.id = s.idcliente')->where('s.id', $id)->get()->getRow(),
             'instalacion' => $db->table('instalaciones')->select('sucursal')->where('id', $id)->get()->getRow(),
             'cotizacion'  => $db->table('cotizaciones')->select('sucursal')->where('id', $id)->get()->getRow(),
             'servicio'    => $db->table('tblservicios')->select('sucursal')->where('id', $id)->get()->getRow(),
-            'onu'         => $db->table('olt_onus o')->select('u.sucursal')->join('usuarios2 u', 'u.id = o.idcliente')->where('o.id', $id)->get()->getRow(),
-            'router'      => null,
+            'evento'      => $db->table('eventos')->select('sucursal')->where('id', $id)->get()->getRow(),
             default       => null,
         };
-        if ($tipo === 'router') {
-            if (!$db->table('server')->where('id', $id)->countAllResults()) {
-                return null;
-            }
-
-            return array_map('intval', array_column($db->table('tblsucursalesnodo')->select('idsucursal')->where('idnodo', $id)->get()->getResultArray(), 'idsucursal'));
-        }
 
         return $fila ? (int) $fila->sucursal : null;
     }
 
-    /** @param int|list<int> $sucursal */
-    private function permitida(int|array $sucursal): bool
+    private function permitida(int $sucursal): bool
     {
-        if (is_array($sucursal)) {
-            foreach ($sucursal as $id) {
-                if (FiltroSucursal::permite($id)) {
-                    return true;
-                }
-            }
-
-            return false; // router sin sucursal asignada: solo lo ven quienes tienen todas
-        }
-
         return FiltroSucursal::permite($sucursal);
     }
 

@@ -210,22 +210,6 @@ class Model_finanzas_facturacion extends Model
     $result = $this->db1->affectedRows();
     return $result > 0 ? true : false;
   }
-  public function get_dia_pago(string $idcliente)
-  {
-    $builder = $this->db1->table('tblavisouser');
-    $builder->select('IFNULL(diapago,0) diapago');
-    $builder->where('cliente', $idcliente);
-    $query = $builder->get();
-    return $query ? $query->getRow() : false;
-  }
-  public function update_dia_pago($id, $data)
-  {
-    $builder = $this->db1->table('tblavisouser');
-    $builder->where('cliente', $id);
-    $builder->update($data);
-    $result = $this->db1->affectedRows();
-    return $result > 0 ? true : false;
-  }
   public function get_data_cliente($idcliente)
   {
     $builder = $this->db1->table('usuarios2');

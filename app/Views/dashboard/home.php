@@ -2,22 +2,6 @@
 <div class="row">
 
 
- <?php if ($permisos['WIDGET CLIENTES_ONLINE']) : ?>
-    <div class="col-xl-3 col-md-6 ">
-      <div class="widget widget-stats bg-teal">
-        <div class="stats-icon stats-icon-lg"><i class="fas fa-users fa-fw"></i></div>
-        <div class="stats-content">
-          <div class="stats-title">CLIENTES ACTIVOS</div>
-          <div class="stats-number m-b-2" id="home_total_online">0</div>
-          <div>Total De Servicios Registrados <b id="home_total_registrados">0</b></div>
-          <div class="stats-progress progress">
-            <div class="progress-bar bar-w-1" style="width: 0%;"></div>
-          </div>
-          <div class="stats-desc"><a href="#clientes">Ver clientes <i class="fas fa-arrow-right"></i></a></div>
-        </div>
-      </div>
-    </div>
-  <?php endif; ?>
 <?php if ($permisos['WIDGET TRANSACCIONES']) : ?>
   <div class="col-xl-3 col-md-6 ">
     <div class="widget widget-stats bg-blue">
@@ -50,22 +34,6 @@
     </div>
   </div>
  <?php endif; ?>
-<?php if ($permisos['WIDGET TICKETS SOPORTE']) : ?>
-  <div class="col-xl-3 col-md-6 ">
-    <div class="widget widget-stats bg-dark">
-      <div class="stats-icon stats-icon-lg"><i class="far fa-comments fa-fw"></i></div>
-      <div class="stats-content">
-        <div class="stats-title">TICKET SOPORTE</div>
-        <div class="stats-number m-b-2" id="home_soporte_activo">0</div>
-        <div>Total Abiertos <b id="home_soporte_abierto">0</b></div>
-        <div class="stats-progress progress">
-          <div class="progress-bar bar-w-4" style="width: 0%;"></div>
-        </div>
-        <div class="stats-desc"><a href="#ticket">Ver Tickets <i class="fas fa-arrow-right"></i></a></div>
-      </div>
-    </div>
-  </div>
- <?php endif; ?>
 
 
 </div>
@@ -83,34 +51,6 @@
 
 <div class="row">
 
-
-<?php if ($permisos['WIDGET RESUMEN DEL SISTEMA']) : ?>
-  <div class="col-xl-6 ">
-    <div class="panel panel-inverse" data-sortable-id="home_resumen_servicios">
-      <div class="panel-heading ui-sortable-handle">
-        <h4 class="panel-title">Resumen del sistema</h4>
-      </div>
-      <div class="list-group">
-        
-        <a href="javascript:;" class="list-group-item list-group-item-action list-group-item-inverse d-flex justify-content-between align-items-center text-ellipsis" style="padding-top: 11px !important;padding-bottom: 11px !important;">
-          3. Clientes Activos
-          <span class="badge bg-green f-s-10 r-3" style="font-size: 12px !important">0</span>
-        </a>
-
-        <a href="javascript:;" class="list-group-item list-group-item-action list-group-item-inverse d-flex justify-content-between align-items-center text-ellipsis" style="padding-top: 11px !important;padding-bottom: 11px !important;">
-          4. Clientes suspendidos
-          <span class="badge bg-pink f-s-10 r-4" style="font-size: 12px !important">0</span>
-        </a>
-
-        <a href="javascript:;" class="list-group-item list-group-item-action list-group-item-inverse d-flex justify-content-between align-items-center text-ellipsis" style="padding-top: 11px !important;padding-bottom: 11px !important;">
-          5. Servicios Activos
-          <span class="badge bg-info f-s-10 r-5" style="font-size: 12px !important">0</span>
-        </a> 
-
-      </div>
-    </div>
-  </div>
-<?php endif; ?>
 
 <?php if ($permisos['WIDGET ULTIMOS PAGOS']) : ?>
   <div class="col-xl-6 ">
@@ -158,7 +98,8 @@
 
 <div class="row">
 
-<?php if ($permisos['WIDGET DATOS DEL SERVIDOR']) : ?>
+<?php /* Datos del equipo donde corre el panel (CPU, memoria, disco): los calcula Dashboard::get_data con este permiso */ ?>
+<?php if ($permisos['WIDGET RESUMEN DEL SISTEMA']) : ?>
   <!-- begin col-4 -->
   <div class="col-xl-6 ">
     <!-- begin panel -->
@@ -315,12 +256,6 @@
       success: function(data) {
         data = JSON.parse(data);
 
-	<?php if ($permisos['WIDGET CLIENTES_ONLINE']) : ?>
-        $('#home_total_online').html(data.online);
-	$('#home_total_registrados').html(data.registrados);
-        $('.bar-w-1').css("width", data.w1);
-	<?php endif; ?>
-
         <?php if ($permisos['WIDGET TRANSACCIONES']) : ?>
         $('#home_pagos_hoy').html(data.pagoshoy);
         $('#home_pagos_mes').html(data.pagosmes);
@@ -331,16 +266,6 @@
         $('#home_facturas_vencidas').html(data.facturas);
         $('#home_facturas_nopagadas').html(data.vencidas);
 	$('.bar-w-3').css("width", data.w3);
-	<?php endif; ?>
-
-	<?php if ($permisos['WIDGET TICKETS SOPORTE']) : ?>
-        $('#home_soporte_activo').html(data.soporte_activo);
-        $('#home_soporte_abierto').html(data.soporte_abierto);
-	$('.bar-w-4').css("width", data.w4);
-	<?php endif; ?>
-
-	<?php if ($permisos['WIDGET ULTIMOS CLIENTES CONECTADOS']) : ?>
-        $('#home_ultimos_conectados').html(data.ultimosconectados);
 	<?php endif; ?>
 
 	<?php if ($permisos['WIDGET ULTIMOS PAGOS']) : ?>
@@ -374,28 +299,6 @@
         $('.home_last_backup').html(data.backup);
         <?php endif; ?>
 
-        <?php if ($permisos['WIDGET DATOS DEL SERVIDOR']) : ?>
-        $('.r-1').html(data.r1);
-        $('.r-2').html(data.r2);
-        $('.r-3').html(data.r3);
-        $('.r-4').html(data.r4);
-        $('.r-5').html(data.r5);
-        $('.r-6').html(data.r6);
-        $('.r-7').html(data.r7);
-        <?php endif; ?>
-        
-        
-        
-
-        $('img[data-name]').initial({
-          height: 64,
-          width: 64,
-          charCount: 2,
-          fontSize: 24,
-          fontWeight: 600
-        });
-
-       
         timechar = setTimeout(function() {
           getsatus();
         }, 10000);
@@ -403,13 +306,6 @@
     });
   }
   $(document).ready(function() {
-    setTimeout(function() {
-      configtable('#home-emisores', 'Emisores');
-      $('#home-emisores').DataTable({
-        "idDataTables": "40"
-      });
-    }, 500);
-
     App.restartGlobalFunction();
     App.setPageTitle('Dashboard');
    getsatus();

@@ -16,8 +16,6 @@ use App\Models\Model_finanzas_facturacion;
 use App\Libraries\Class_permiso_sucursal;
 use App\Libraries\Class_cantidad_en_letras;
 use App\Models\Model_almacen;
-use PEAR2\Net\RouterOS;
-use App\Models\Model_clientes;
 
 class Finanzas extends BaseController
 {
@@ -33,7 +31,6 @@ class Finanzas extends BaseController
     $this->formatos = new Model_formatos();
     $this->calcular = new Calcular();
     $this->letras = new Class_cantidad_en_letras();
-    $this->model_clientes = new Model_clientes();
     date_default_timezone_set('America/Mexico_City');
 
     session();
@@ -529,26 +526,8 @@ class Finanzas extends BaseController
         if ($result_operacion) {
           $result_factura = $this->finanzas->edit_factura($idfactura, $data_factura);
           if ($result_factura) {
-            $data_servicios = $this->finanzas->get_data_servicios($idcliente);
-            if ($data_servicios) {
-              foreach ($data_servicios as $value) {
-                $client = true;
-                try {
-                  $client = new RouterOS\Client($value->ip, $value->usuario, $value->contrasena, $value->puerto);
-                } catch (\Throwable $th) {
-                  $client = false;
-                }
-                if ($client) {
-                  $comentario = "Corte_Servicio_" . intval($value->id);
-                  $data['commet'] = $comentario;
-                  $util = new RouterOS\Util($client);
-                  $util->setMenu('/ip firewall address-list');
-                  $util->remove($util->find(RouterOS\Query::where('comment', $comentario)));
-                }
-              }
-            }
-            $data_up = ["estado" => 'ACTIVO'];
-            $result_update_estado = $this->model_clientes->update_cliente($idcliente, $data_up);
+            // Antes reactivaba el servicio de internet en MikroTik y ponía al cliente en ACTIVO;
+            // el cobro ya no toca equipos de red ni el estado del cliente.
             $txt_log = "Factura de servicio pagada (Total cobrado: MX$$cobrado) - Factura ID: $idfactura";
             $insert_log = $this->model_log->insert_log($idcliente, "facturas", $txt_log, $_SESSION['id_usuario8291']);
             echo 1;
@@ -786,9 +765,9 @@ class Finanzas extends BaseController
         $saldos = $this->finanzas->get_all_saldos_cliente($idcliente);
         $select_pasarelas = $this->model_selectores->get_all_pasarelas();
         $promesa_pago = $this->finanzas->get_promesas_cliente($idcliente);
-        $dia_pago = $this->model_facturacion->get_dia_pago($idcliente);
         $data_cliente = $this->model_facturacion->get_data_cliente($idcliente);
-        $data['diapago'] = $dia_pago->diapago;
+        // El día de pago mensual (tblavisouser) era del servicio de internet; ya no se lee ni se guarda.
+        $data['diapago'] = 0;
         $select_factura = "";
         $select_saldos = "";
         if (count($all_items) <> 0 or count($saldos) <> 0) {
@@ -856,14 +835,6 @@ class Finanzas extends BaseController
         }
         $promesa_pago = $this->finanzas->get_promesas_cliente($idcliente);
         $nuevo_saldo = $total_factura->total - $cobrado;
-        $dia_pago_t = $this->model_facturacion->get_dia_pago($idcliente);
-        if ($dia_pago_t->diapago != $p_dia) {
-          $update_day_pago = $this->model_facturacion->update_dia_pago($idcliente, ["diapago" => $p_dia]);
-          if ($update_day_pago) {
-            $txt_log = "Dia de pago cambiado al pagar una factura (de $dia_pago_t->diapago al $p_dia) - Factura ID: $idfactura";
-            $insert_log = $this->model_log->insert_log($idcliente, "configuracion", $txt_log, $_SESSION['id_usuario8291']);
-          }
-        }
         if ($promesa_pago) {
           $this->finanzas->delete_promesa($idcliente);
         }
@@ -920,29 +891,7 @@ class Finanzas extends BaseController
             $data['printertipo'] = $radio_print;
             $data['estado'] = "OK";
             if ($result_actualizacion) {
-              if ($tipopago == 1) {
-
-                $data_servicios = $this->finanzas->get_data_servicios($idcliente);
-                if ($data_servicios) {
-                  foreach ($data_servicios as $value) {
-                    $client = true;
-                    try {
-                      $client = new RouterOS\Client($value->ip, $value->usuario, $value->contrasena, $value->puerto);
-                    } catch (\Throwable $th) {
-                      $client = false;
-                    }
-                    if ($client) {
-                      $comentario = "Corte_Servicio_" . intval($value->id);
-                      $data['commet'] = $comentario;
-                      $util = new RouterOS\Util($client);
-                      $util->setMenu('/ip firewall address-list');
-                      $util->remove($util->find(RouterOS\Query::where('comment', $comentario)));
-                    }
-                  }
-                }
-                $data_up = ["estado" => 'ACTIVO'];
-                $result_update_estado = $this->model_clientes->update_cliente($idcliente, $data_up);
-              }
+              // Antes, con tipopago 1, reactivaba el servicio en MikroTik y ponía al cliente en ACTIVO.
               $txt_log = $p_tipofc != 0 ? "Factura de servicio pagada (Total cobrado: MX$$cobrado) - Factura ID: $idfactura" : "Saldo Pagado de la factura ID: $newid";
               $insert_log = $this->model_log->insert_log($idcliente, "facturas", $txt_log, $_SESSION['id_usuario8291']);
             }
@@ -963,28 +912,8 @@ class Finanzas extends BaseController
           ];
           $result_promesa = $this->finanzas->new_promesa($data_promesa);
           if ($result_promesa) {
-            $data_servicios = $this->finanzas->get_data_servicios($idcliente);
-            if ($data_servicios) {
-              foreach ($data_servicios as $value) {
-                $client = true;
-                try {
-                  $client = new RouterOS\Client($value->ip, $value->usuario, $value->contrasena, $value->puerto);
-                } catch (\Throwable $e) {
-                  $client = false;
-                }
-                if ($client) {
-                  try {
-                    $comentario = "Corte_Servicio_" . $value->id;
-                    $util = new RouterOS\Util($client);
-                    $util->setMenu('/ip firewall address-list');
-                    $util->remove($util->find(RouterOS\Query::where('comment', $comentario)));
-                  } catch (RouterOS\RouterErrorException $e) {
-                  }
-                }
-              }
-            }
-            $data = ["estado" => 'ACTIVO'];
-            $result_update_estado = $this->model_clientes->update_cliente($idcliente, $data);
+            // Antes la promesa de pago reactivaba el servicio en MikroTik y ponía al cliente en ACTIVO.
+            $data = [];
             $data['estado'] = "OK";
             return  json_encode($data);
           } else {

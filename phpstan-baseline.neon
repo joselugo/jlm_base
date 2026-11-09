@@ -187,18 +187,6 @@ parameters:
 			path: app/Controllers/Clientes_facturacion.php
 
 		-
-			message: '#^Instantiated class App\\Models\\Model_concesionarios not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Controllers/Concesionarios.php
-
-		-
-			message: '#^Variable \$arrayItems might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Concesionarios.php
-
-		-
 			message: '#^Access to an undefined property App\\Controllers\\Cotizaciones\:\:\$model_clientes\.$#'
 			identifier: property.notFound
 			count: 35
@@ -235,18 +223,6 @@ parameters:
 			path: app/Controllers/Cotizaciones.php
 
 		-
-			message: '#^Access to an undefined property App\\Controllers\\Fiber\:\:\$model_gestion_red\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Controllers/Fiber.php
-
-		-
-			message: '#^Variable \$tmp might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Fiber.php
-
-		-
 			message: '#^Access to an undefined property App\\Controllers\\Finanzas\:\:\$almacen\.$#'
 			identifier: property.notFound
 			count: 2
@@ -261,7 +237,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Controllers\\Finanzas\:\:\$finanzas\.$#'
 			identifier: property.notFound
-			count: 82
+			count: 79
 			path: app/Controllers/Finanzas.php
 
 		-
@@ -277,21 +253,15 @@ parameters:
 			path: app/Controllers/Finanzas.php
 
 		-
-			message: '#^Access to an undefined property App\\Controllers\\Finanzas\:\:\$model_clientes\.$#'
+			message: '#^Access to an undefined property App\\Controllers\\Finanzas\:\:\$model_facturacion\.$#'
 			identifier: property.notFound
 			count: 4
 			path: app/Controllers/Finanzas.php
 
 		-
-			message: '#^Access to an undefined property App\\Controllers\\Finanzas\:\:\$model_facturacion\.$#'
-			identifier: property.notFound
-			count: 7
-			path: app/Controllers/Finanzas.php
-
-		-
 			message: '#^Access to an undefined property App\\Controllers\\Finanzas\:\:\$model_log\.$#'
 			identifier: property.notFound
-			count: 9
+			count: 8
 			path: app/Controllers/Finanzas.php
 
 		-
@@ -343,64 +313,10 @@ parameters:
 			path: app/Controllers/Formatos.php
 
 		-
-			message: '#^Access to an undefined property App\\Controllers\\Game\:\:\$seguridad\.$#'
-			identifier: property.notFound
-			count: 14
-			path: app/Controllers/Game.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Gestion_red\:\:\$decodificar\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Controllers/Gestion_red.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Gestion_red\:\:\$model_gestion_red\.$#'
-			identifier: property.notFound
-			count: 29
-			path: app/Controllers/Gestion_red.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Gestion_red\:\:\$model_log\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Controllers/Gestion_red.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Gestion_red\:\:\$model_selectores\.$#'
-			identifier: property.notFound
-			count: 6
-			path: app/Controllers/Gestion_red.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Gestion_red\:\:\$seguridad\.$#'
-			identifier: property.notFound
-			count: 44
-			path: app/Controllers/Gestion_red.php
-
-		-
-			message: '#^Variable \$conf_etiquetas might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Gestion_red.php
-
-		-
-			message: '#^Variable \$inicio might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Gestion_red.php
-
-		-
 			message: '#^Access to an undefined property App\\Controllers\\Index\:\:\$model_configuracion\.$#'
 			identifier: property.notFound
 			count: 2
 			path: app/Controllers/Index.php
-
-		-
-			message: '#^Instantiated class App\\Models\\Model_listas not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Controllers/Listas.php
 
 		-
 			message: '#^Access to an undefined property App\\Controllers\\Oxxo\:\:\$model_sms\.$#'
@@ -475,18 +391,6 @@ parameters:
 			path: app/Controllers/Servicios.php
 
 		-
-			message: '#^Instantiated class App\\Models\\Model_sindicato not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Controllers/Sindicatos.php
-
-		-
-			message: '#^Variable \$arrayItems might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Sindicatos.php
-
-		-
 			message: '#^Variable \$items might not be defined\.$#'
 			identifier: variable.undefined
 			count: 2
@@ -503,24 +407,6 @@ parameters:
 			identifier: variable.undefined
 			count: 1
 			path: app/Controllers/Sms.php
-
-		-
-			message: '#^Variable \$tool might not be defined\.$#'
-			identifier: variable.undefined
-			count: 3
-			path: app/Controllers/Streaming.php
-
-		-
-			message: '#^Variable \$data might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Ticket.php
-
-		-
-			message: '#^Variable \$fecha_c might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Ticket.php
 
 		-
 			message: '#^Access to static property \$black on an unknown class App\\Libraries\\QRimage\.$#'
@@ -561,20 +447,14 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\Model_finanzas\:\:\$db1\.$#'
 			identifier: property.notFound
-			count: 83
+			count: 82
 			path: app/Models/Model_finanzas.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Model_finanzas_facturacion\:\:\$db1\.$#'
 			identifier: property.notFound
-			count: 37
+			count: 34
 			path: app/Models/Model_finanzas_facturacion.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Model_game\:\:\$db1\.$#'
-			identifier: property.notFound
-			count: 10
-			path: app/Models/Model_game.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Model_servicios\:\:\$db1\.$#'
