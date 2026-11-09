@@ -18,7 +18,7 @@ class UsuarioModel extends Model
     protected $useTimestamps = false;
     protected $allowedFields = [
         'username', 'password', 'oldPassword', 'random', 'nombre', 'rol', 'estado', 'correo', 'movil',
-        'nodo', 'sucursal', 'sucursal_origen', 'avatar', 'color_avatar',
+        'sucursal', 'sucursal_origen', 'avatar', 'color_avatar',
     ];
 
     /**

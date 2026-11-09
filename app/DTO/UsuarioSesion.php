@@ -27,7 +27,9 @@ final readonly class UsuarioSesion
             username: (string) $usuario->username,
             nombre: (string) $usuario->nombre,
             avatarHtml: $usuario->avatarHtml(),
-            nodos: (string) $usuario->nodo,
+            // login.nodo (nodos de red del ISP) se eliminó; la clave de sesión se conserva vacía
+            // porque Clientes.php (heredado) todavía la lee.
+            nodos: '',
             sucursales: (string) $usuario->sucursal,
             rol: (string) $usuario->nombre_rol,
         );

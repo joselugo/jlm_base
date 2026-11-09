@@ -511,7 +511,7 @@ public function new_ingreso(){
 
  $arrayName = array('descripcion'=>$descripcion, 'fecha' => $fecha, 'tipo' => 'ingreso',
                      'monto' => $monto, 'idadmin' => $_SESSION['id_usuario8291'], 'referencia' => $referencia, 
-                     'idnodo' => 1, 'tipo_gasto' => 0, 'idsucursal' => $sucursal);
+                     'tipo_gasto' => 0, 'idsucursal' => $sucursal);
 
  $new=$this->model_facturacion->new_ingreso_egreso($arrayName);
  if($new==false){echo "error";}
@@ -543,7 +543,7 @@ public function new_ingreso(){
  
  $arrayName = array('descripcion'=>$descripcion, 'fecha' => $fecha, 'tipo' => 'egreso',
                      'monto' => $monto, 'idadmin' => $_SESSION['id_usuario8291'], 'referencia' => $referencia, 
-                     'idnodo' => 1, 'tipo_gasto' => $gastos_tipo,'to_login' => $tologin,'idsucursal' => $sucursal
+                     'tipo_gasto' => $gastos_tipo,'to_login' => $tologin,'idsucursal' => $sucursal
                     );
 
  $new=$this->model_facturacion->new_ingreso_egreso($arrayName);
