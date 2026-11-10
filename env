@@ -140,18 +140,6 @@ integraciones.dropboxToken =
 integraciones.smsgatewayEmail =
 integraciones.smsgatewayPassword =
 
-# MikroTik usado por Api::uroboros
-integraciones.mikrotikHost =
-integraciones.mikrotikUser =
-integraciones.mikrotikPass =
-integraciones.mikrotikPort = 8728
-
-# CMTS (SSH) para consultar/reiniciar cable módems (Herramientas)
-integraciones.cmtsHost =
-integraciones.cmtsUser =
-integraciones.cmtsPass =
-integraciones.cmtsPort = 22
-
 #--------------------------------------------------------------------
 # JWT (por defecto rsa/private.rsa y rsa/public.rsa.pub)
 #--------------------------------------------------------------------

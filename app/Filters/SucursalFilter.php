@@ -32,9 +32,9 @@ class SucursalFilter implements FilterInterface
      * "controlador/metodo" (minúsculas) => [parámetro => tipo].
      * Tipos: cliente, factura, instalacion, cotizacion, servicio, evento.
      *
-     * instalacion y servicio protegen rutas heredadas del ISP (Clientes, Herramientas,
-     * Herramientas_mikrotik) que siguen respondiendo por URL aunque no estén en el menú.
-     * Se retiran cuando se eliminen esos controladores.
+     * instalacion protege rutas heredadas del ISP en Clientes que siguen respondiendo por URL
+     * aunque no estén en el menú. servicio quedó sin rutas al retirar Herramientas (F2-0a1);
+     * ambos se retiran en F2-0a2 / F2-0a4 al limpiar esos módulos.
      */
     private const POR_RUTA = [
         // Ficha y pestañas del cliente: "id" es el cliente
@@ -94,11 +94,6 @@ class SucursalFilter implements FilterInterface
         'cotizaciones/acepcot' => ['id' => 'cotizacion'],
         'cotizaciones/deletecot' => ['id' => 'cotizacion'],
         'cotizaciones/resendmail' => ['id' => 'cotizacion'],
-        // Servicios
-        'herramientas/rebootmodem' => ['id' => 'servicio'],
-        'herramientas/rebootmodemestatus' => ['id' => 'servicio'],
-        'herramientas/viewmodem' => ['id' => 'servicio'],
-        'herramientas_mikrotik/modal_ping' => ['id' => 'servicio'],
         // Eventos: las rutas que reciban el id de un evento se agregan aquí (desde F2)
     ];
 

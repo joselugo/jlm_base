@@ -49,30 +49,6 @@ parameters:
 			path: app/Controllers/Almacen.php
 
 		-
-			message: '#^Access to an undefined property App\\Controllers\\Api\:\:\$model_log\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Controllers/Api.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Api\:\:\$model_sistema\.$#'
-			identifier: property.notFound
-			count: 12
-			path: app/Controllers/Api.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Api\:\:\$model_unidades\.$#'
-			identifier: property.notFound
-			count: 9
-			path: app/Controllers/Api.php
-
-		-
-			message: '#^Variable \$client might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Api.php
-
-		-
 			message: '#^Variable \$update might not be defined\.$#'
 			identifier: variable.undefined
 			count: 2
@@ -361,18 +337,6 @@ parameters:
 			path: app/Controllers/Reportes.php
 
 		-
-			message: '#^Access to an undefined property App\\Controllers\\Rutas\:\:\$model_rutas\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Controllers/Rutas.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Rutas\:\:\$seguridad\.$#'
-			identifier: property.notFound
-			count: 6
-			path: app/Controllers/Rutas.php
-
-		-
 			message: '#^Access to an undefined property App\\Controllers\\Seguridad\:\:\$model_log\.$#'
 			identifier: property.notFound
 			count: 3
@@ -387,7 +351,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Controllers\\Servicios\:\:\$model_log\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 1
 			path: app/Controllers/Servicios.php
 
 		-
@@ -459,7 +423,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\Model_servicios\:\:\$db1\.$#'
 			identifier: property.notFound
-			count: 26
+			count: 9
 			path: app/Models/Model_servicios.php
 
 		-

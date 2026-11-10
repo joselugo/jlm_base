@@ -35,7 +35,6 @@ $secciones = [
   ['AJUSTES',            '#ajax/ajustes?action=migrar',             $icono('fas fa-sync-alt'),                   'Migrar'],
   ['AJUSTES',            '#ajax/ajustes?action=freeradius',         $icono('fas fa-key fa-2x'),                  'Freeradius'],
   ['AJUSTES',            '#ajax/ajustes?action=licencia',           $icono('fas fa-info-circle fa-2x'),          'Licencia'],
-  ['RUTAS',              '#rutas/index',                            $icono('fas fa-route'),                      'Rutas'],
   ['SUCURSAL',           '#ajustes/ajuste_sucursal',                $icono('fas fa-store-alt'),                  'Sucursales'],
 ];
 $visibles = 0;

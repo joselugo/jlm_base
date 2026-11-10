@@ -33,18 +33,6 @@ class Integraciones extends BaseConfig
 	public $smsgatewayEmail    = '';
 	public $smsgatewayPassword = '';
 
-	// MikroTik usado por Api::uroboros
-	public $mikrotikHost = '';
-	public $mikrotikUser = '';
-	public $mikrotikPass = '';
-	public $mikrotikPort = 8728;
-
-	// CMTS (SSH) usado por Herramientas para consultar/reiniciar cable módems
-	public $cmtsHost = '';
-	public $cmtsUser = '';
-	public $cmtsPass = '';
-	public $cmtsPort = 22;
-
 	public function __construct()
 	{
 		parent::__construct();
@@ -55,8 +43,6 @@ class Integraciones extends BaseConfig
 			'fcmServerKey',
 			'dropboxKey', 'dropboxSecret', 'dropboxToken',
 			'smsgatewayEmail', 'smsgatewayPassword',
-			'mikrotikHost', 'mikrotikUser', 'mikrotikPass', 'mikrotikPort',
-			'cmtsHost', 'cmtsUser', 'cmtsPass', 'cmtsPort',
 		];
 
 		foreach ($claves as $clave)
