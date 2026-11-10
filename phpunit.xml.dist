@@ -12,6 +12,8 @@
     <testsuites>
         <testsuite name="app">
             <directory>./tests</directory>
+            <!-- Smoke contra la base real: solo con tests/smoke/run.sh (respaldo y restauración, R9) -->
+            <exclude>./tests/smoke</exclude>
         </testsuite>
     </testsuites>
 

@@ -255,7 +255,7 @@ login ─< eventos (id_responsable, creado_por), eventos_seguimientos (id_usuari
 
 ---
 
-## Pendientes por fase (actualizado tras F2-0a1, commit `957e110`)
+## Pendientes por fase (actualizado tras F2-0a2, commit `2a5eb6b`)
 
 Estrategia vigente desde F2: **adaptar los módulos del núcleo en su lugar** (Clientes, Servicios, Calendario, Cotizaciones, Finanzas, Almacén, SMS, Formatos, Ajustes, Reportes) y borrar solo lo ISP. No se crean `Clientes_eventos` ni `Catalogo`. Orden: código primero, tablas al final (a5).
 
@@ -263,38 +263,82 @@ Estrategia vigente desde F2: **adaptar los módulos del núcleo en su lugar** (C
 
 Borrados `Herramientas`, `Herramientas_mikrotik`, `Api`, `Rutas`, `Model_trafico`, crons `facturacion`/`funciones_facturacion`/`reiniciar_fallos`, `cron/ElephantIO`, Servicios Internet/Voz, claves `mikrotik*`/`cmts*` de `Integraciones`. Sin cambios en BD.
 
-### F2-0a2 · Calendario, Formatos, Ajustes, SMS/Oxxo, `Model_selectores`, `Class_permiso_sucursal`
+### Hecho en F2-0a2 (`2a5eb6b`)
 
-- `historial_personal/miperfil.php:339`: redirección a `/herramientas` (ruta de la instalación original) → ruta válida.
-- Migas de pan `/herramientas` y `/herramientas/#ajustes` en 6 vistas de Ajustes (`facturacion`, `log`, `sms`, `sucursal/utils/edit_sucursal`, `tickets`, `zonas`).
-- `Model_selectores` 531-535 (`id_mikrotik` en `get_planes_by_nodo`) y demás funciones ISP (nodos, emisores, planes, zonas, departamentos, `get_planes` que usa `Ajustes:931`).
-- `ajustes/sms/sms.php:301` (`.mikrotikcode`) y segmentación de SMS/Oxxo por nodo y emisor.
-- 5 mosaicos de Ajustes a URLs muertas (`#ajax/ajustes?action=…`): Crontab, Servidor, Migrar, **Freeradius** (ISP, se borra), Licencia (decidir).
-- `SucursalFilter`: quitar el tipo `servicio` (sin rutas desde a1).
-- `FiltroSucursal::permiteNodo`: retirar si ya no tiene llamadas.
-- `Class_permiso_sucursal::get_permiso_sucursal_almacen`: dejar de usar `tblsucursalesnodo` (filtrar por `sucursal`).
-- Calendario: quitar soportes, instalaciones y tickets; `getAll_search` sin INNER JOIN a `tblservicios`/`tblavisouser`.
-- Formatos: `get_cliente` sin INNER JOIN a `tblservicios` (también lo usan SMS y Oxxo); quitar serie de antena, materiales y tickets.
+- **Calendario:** sin soportes, instalaciones ni tickets (10 funciones de `Model_calendario`, ramas de `resize`/`update_title`). `get_clientes_search`/`getAll_search` sin JOIN ISP y con corrección de SQLi (escape + filtro de sucursal + permiso `AGENDA` o `LISTA_RAZON_SOCIAL`).
+- **Formatos:** solo queda Carta de adeudo (caso 8). Borrados los formatos ISP (1-5, 7, 11), los de cámaras (6, 9, 10), la tabla de tickets, `get_tickets_json` y, en `Model_formatos`, `get_serie_antena`, `getAll_tickets`, `get_materiales_cliente`, `get_accesorios_cliente`, `get_cliente_install`, `get_cliente`, `get_serie_modem` y `get_servicios_cliente`.
+- **Ajustes:** fuera zonas, departamentos de tickets y cambios masivos (métodos, vistas y funciones de `Model_configuracion`); sucursales sin nodos (`Model_sucursal::get_sucursal_nodos`, `Model_ajustes::save_nodo_sucursal`/`delete_nodo_sucursal`, `Model_configuracion::delete_relacion_sucursal_nodo`); Facturación sin reconexión, facturar suspendidos ni SMS al suspender; 15 mosaicos fuera (12 `#ajax` muertos + Tickets, Cambios masivos, Ubicaciones).
+- **SMS / Oxxo:** sin grupos por router/emisor (`get_all_nodos_sms`, `get_all_emisores_sms` borradas); sucursal del SMS desde `usuarios2`. Oxxo sin bloque MikroTik comentado, sin `use RouterOS` y sin 7 métodos SMS duplicados; `Model_oxxo::get_data_servicios` borrado.
+- **Reportes:** solo `balance`, `get_balance` y `get_all_gastos_por_tipo`; `Model_reportes::get_all_reportes` borrado.
+- **Librerías:** `SucursalFilter` sin tipo `servicio`; `FiltroSucursal` sin `permiteNodo`; `Class_permiso_sucursal` sin `get_permiso_sucursal_ticket`, `get_permiso_nodo` ni `get_permiso_sucursal_server`; `Model_selectores::get_planes` borrada.
+- **Hallazgos N2 cerrados:** `miperfil.php:339`, migas `/herramientas` en Ajustes, `sms.php:301` (`.mikrotikcode`), 12 mosaicos muertos.
+
+#### Reasignaciones N8 (función → fase, motivo)
+
+| Función o elemento | Fase | Motivo |
+|---|---|---|
+| `Model_selectores::get_all_nodos` | a3 | La usa Finanzas |
+| `Model_selectores::get_all_nodos_by_usuario` | a3 | La usa Finanzas (y Clientes) |
+| `Class_permiso_sucursal::get_permiso_sucursal_nodo` | a3/a4 | La usan Finanzas y Clientes |
+| `Model_selectores::get_planes_by_nodo` (líneas 531-535, `id_mikrotik`), `get_departamentos`, `get_all_servicios_by_cliente`, `get_all_zonas`, `get_all_antenas_amisoras`, `get_perfiles_void`, `get_nodos_por_sucursal` | a4 | Solo las usa `Clientes.php` |
+| `Model_configuracion::get_departamentos` | a4 | La usa `Clientes.php` |
+| `Model_reportes` (tickets y reportes de campo: `get_documentos_by_id`, `get_reportes_by_id`, `get_tickets_by_reporte`, `cerrar_re`, `new_reporte`, `new_ticket`, `get_ultimo_reporte`, `delete_re`) | a4 | Las usa `Clientes.php` |
+| Selector "Tipo" de `calendario/index.php:153-158` (6 opciones ISP) | F3 | Se rehace con `calendar_tipos` (tipo "Evento") |
+| `get_all_nodos_sms`, `get_all_emisores_sms`, `get_planes` | — | Borradas en a2 (sin llamadores) |
 
 ### F2-0a3 · Finanzas y Cotizaciones (sin corregir R3, que va en F4)
 
 - Borrar `cotizaciones/detalleuser.php` completo (código muerto: no se renderiza e incluye `clientes/tabs/*`, que no existe).
-- `Model_cotizaciones`: `get_all_planes`, `get_all_planes_by_id`, `get_user_data`, `new_tblavisouser`, `update_config_client`, `getAll_search`.
+- `Model_cotizaciones`: `get_all_planes`, `get_all_planes_by_id`, `get_user_data`, `new_tblavisouser`, `update_config_client`, `getAll_search`; vista `cotizaciones/tabs/servicios.php`.
 - `Model_finanzas`: funciones unidas a `tblservicios`/`tblavisouser`/`perfiles`/`server`; promesas (`credito`, `tipopago` 3); `update_tmp`.
 - `Model_finanzas_facturacion`: `get_planes_cliente`, `tmpfactura`, alquileres, configuración `tblavisouser`.
+- `Model_selectores::get_all_nodos` y `get_all_nodos_by_usuario`; `Class_permiso_sucursal::get_permiso_sucursal_nodo` (si Clientes ya no la usa; si no, a4).
 
 ### F2-0a4 · Clientes (limpiar y adaptar, no borrar)
 
-- `Clientes.php`: 13 líneas `mikrotik`, 34 `RouterOS`, llamadas a `herramientas/*` y `herramientas_mikrotik/*` (líneas 669, 681, 748, 778, 782, 900-955), `get_planes`.
+- `Clientes.php`: líneas `mikrotik` y `RouterOS`, llamadas a `herramientas/*` y `herramientas_mikrotik/*` (ya responden 404), `get_planes`.
 - `Views/clientes/`: `modal_ping`, `modal_trafico`, `view.php`, migas de pan de `nuevo_cliente.php`.
-- `Model_clientes` y `Model_ticket`: limpiar o borrar; `Clientes_facturacion`: limpiar.
+- `Model_clientes` y `Model_ticket`: limpiar o borrar; `Clientes_facturacion`: limpiar. Oxxo: quitar `Model_clientes` del constructor.
+- Funciones reasignadas de `Model_selectores`, `Model_configuracion` y `Model_reportes` (tabla N8).
 - Conservar `clientes/searchcliente` (buscador global, Cotizaciones, Calendario, Formatos) y la ficha base.
-- Quitar `pear2/net_routeros` de `composer.json` (tras limpiar `Clientes.php` y `Oxxo.php`).
+- Quitar `pear2/net_routeros` de `composer.json` (tras limpiar `Clientes.php`; Oxxo ya no lo usa).
 
 ### F2-0a5 · Migración de tablas ISP
 
-Tablas (19 de D9 + `tmpfactura`, `zonas`, `credito`, `tipodocumento`, `usuarios`, `agenda`), columna `almacen.mac_producto`, 27 ajustes ISP de `tblconfiguration`, `calendar_tipos` ISP, plantillas ISP (`down()` las reinserta desde snapshot embebido), permisos ISP con `activo = 0`.
+- **Tablas:** las 19 de D9 (`server`, `emisores`, `ipv4`, `traficodata`, `tblsucursalesnodo`, `tblservicios`, `tblserviciosvoip`, `perfiles`, `perfilesvoip`, `tbldatauserprivate`, `geocercas`, `alquileres`, `instalaciones`, `materiales`, `ticket`, `soporte`, `departamentos`, `tblavisouser`, `afip`) + `tmpfactura`, `zonas`, `credito`, `tipodocumento`, `usuarios`, `agenda`.
+- **Columna:** `almacen.mac_producto`.
+- **Ajustes de `tblconfiguration` (28):** `afip_*` (9), `openfactura_*` (8), `cron_corte`, `notificacion_nodo`, `reconexion_cliente`, `reconexion_texto`, `tipo_reconexion`, `sms_suspendido`, `tokenssh`, `vpnssh` y **`facturacontinua` (id 55)**.
+- **`calendar_tipos`:** Instalación, Mantenimiento, Soporte, Desinstalación, Migración (se queda "Evento").
+- **Plantillas ISP:** `afip`, `dian`, `avisocorte`, `avisopantalla`, `avisosms`, `avisosms2`, `avisosms3`, `smscorte`, `tlfactura`, `tlnotificacion`, `instalacion`, `contrato`, `smsbienvenida`; `down()` las reinserta desde snapshot embebido.
+- **Permisos ISP:** `activo = 0` (no se borran filas).
+- **`SucursalFilter`:** retirar el tipo `instalacion`.
 
-### Incidente registrado (F1, corregido al iniciar F2)
+### F2-0a-reparacion-ajax (después de a5, antes de F2-1)
 
-El smoke de F1 usó ids fijos (999901, 999902): `usuarios2` quedó con `AUTO_INCREMENT = 999903` y `facturas`, `cotizaciones`, `calendar`, `operaciones` con contadores entre 11 y 14 estando vacías. Se respaldaron (`backup_<tabla>_20261109_210024.sql`), se verificó la restauración y se regresaron a 1. El arnés actual no usa ids fijos y restaura el `AUTO_INCREMENT` exacto. Va también al README de F10 ("Incidentes y lecciones aprendidas").
+- **~30 llamadas AJAX a `ajax/…`** en pantallas no ISP: Cloud (`spacebox`), General (subida de logo), Log (`listlog`), Pasarelas de pago (formularios), System/Respaldos (`uploadbk`), guardado de plantillas en Finanzas (`saveformato`), `calendario/system`. No existe controlador `Ajax`; ya fallaban antes de a1/a2. Para cada una: borrar (si la pantalla desaparece), reparar (endpoint nuevo) o redirigir a uno existente.
+- **9 migas de pan con `/admin`** (ruta de la instalación original): 7 en Ajustes (`editor_plantillas/home`, `general`, `google/clave_google`, `pasarelas_pago`, `sucursal/utils/edit_sucursal`) y 2 en `clientes`.
+
+### F3 · Agenda
+
+- Selector "Tipo" del calendario (6 opciones ISP) → reconstruir con `calendar_tipos`.
+- `Model_calendario::get_evento_by_id` con INNER JOIN a `usuarios2` (borrar un evento sin cliente da error).
+
+### F4 · Cotizaciones (R3) y PDFs
+
+- R3: `idcliente=328`/IVA 16 fijos, `new_sms` roto, PDF temporal de cotización con nombre fijo (`public/files/cotizaciones/cotizacion.pdf`).
+- PDF de Formatos se escribe con nombre fijo en `./files/pdfs/` (la Carta de adeudo, con nombre vacío: `files/pdfs/.pdf`) → R3, F4.
+- `Model_sms::find_clientes` no filtra por sucursal → F4/F6 (con `Notificador`).
+
+### Smoke test (`tests/smoke/`)
+
+Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y `files/pdfs/.pdf`. Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Pruebas: `SmokeBaseTest` (9), `SmokeA1Test` (3), `SmokeA2Test` (6).
+
+### Incidentes registrados
+
+| Fecha | Archivo / tabla | Causa | Corrección | Estado |
+|---|---|---|---|---|
+| 2026-11-09 (F1) | `logsistema`, `loglogin` | El script de limpieza del smoke de F1 borró sin `WHERE` acotado | Restaurado desde el respaldo previo a F1; el arnés solo borra por prefijo `smoke_` | Perdido `loglogin` id 7 (posterior al respaldo) |
+| 2026-11-09 (F1, corregido en F2) | `usuarios2`, `facturas`, `cotizaciones`, `calendar`, `operaciones` | El smoke de F1 usó ids fijos (999901, 999902): `usuarios2` quedó con `AUTO_INCREMENT = 999903` y las demás con contadores entre 11 y 14 estando vacías | Respaldadas (`backup_<tabla>_20261109_210024.sql`), restauración verificada, contadores a 1; el arnés no usa ids fijos y restaura el `AUTO_INCREMENT` exacto | Cerrado |
+| 2026-11-09 (F2-0a2) | `files/pdfs/.pdf` | La prueba de Carta de adeudo buscó el archivo en `public/` y no lo respaldó; quedó sobrescrito (antes 1,016 bytes del 20/10, fuera de git) | `run.sh` copia y restaura ese archivo byte por byte en cada corrida | Artefacto regenerable por la pantalla; se deja con la salida de `smoke_adeudo` |
+
+Todo esto va también al README de F10 ("Incidentes y lecciones aprendidas").

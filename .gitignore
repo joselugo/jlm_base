@@ -63,6 +63,9 @@ writable/uploads/*
 writable/debugbar/*
 !writable/debugbar/index.html
 
+# Salidas y respaldos del smoke test (tests/smoke/run.sh)
+writable/smoke/
+
 php_errors.log
 
 #-------------------------

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Smoke test contra la base real (jlm_base). No lo corras con phpunit directo: usa tests/smoke/run.sh,
+  que respalda, compara y restaura (reglas de no invasividad R9). Las credenciales NO van aquí:
+  run.sh las toma de .env (database.default.*) y las pasa como database.tests.*.
+-->
+<phpunit bootstrap="../../vendor/codeigniter4/framework/system/Test/bootstrap.php"
+         colors="false" cacheResult="false" failOnWarning="false" failOnRisky="false">
+    <testsuites>
+        <testsuite name="smoke">
+            <directory>.</directory>
+        </testsuite>
+    </testsuites>
+    <php>
+        <env name="CI_ENVIRONMENT" value="testing" force="true"/>
+        <env name="database.tests.DBPrefix" value="" force="true"/>
+        <env name="database.tests.DBDriver" value="MySQLi" force="true"/>
+        <env name="database.tests.strictOn" value="false" force="true"/>
+        <env name="database.tests.DBCollat" value="utf8_general_ci" force="true"/>
+    </php>
+</phpunit>

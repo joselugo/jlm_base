@@ -1,0 +1,87 @@
+#!/bin/bash
+# Smoke test del sistema contra la base real, con las reglas de no invasividad (R9):
+#  1. Respaldo a archivo de cada tabla del núcleo: writable/smoke/backups/backup_<tabla>_<timestamp>.sql
+#  2. Conteo, CHECKSUM y AUTO_INCREMENT antes y después.
+#  3. Las pruebas solo crean registros smoke_ y solo borran por ese prefijo (SmokeTrait).
+#  4. Red de seguridad: limpieza por prefijo (con WHERE) y restauración exacta de AUTO_INCREMENT.
+#  5. files/pdfs/.pdf (Carta de adeudo) se copia antes y se restaura byte por byte después.
+#  6. Si una tabla cambia (conteo, checksum o auto_increment), el script termina con error.
+#
+# Uso: tests/smoke/run.sh [filtro de phpunit] [líneas de salida]
+# Variables opcionales: PHP_BIN, MYSQL_BIN (carpeta con mysql y mysqldump).
+# La conexión se lee de .env (database.default.hostname/port/database/username/password).
+set -u
+S="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$S/../.." && pwd)"
+OUT="$ROOT/writable/smoke"; B="$OUT/backups"; mkdir -p "$B"
+PHP_BIN="${PHP_BIN:-/c/xampp/php/php.exe}"
+D="${MYSQL_BIN:-/c/Program Files/MySQL/MySQL Server 8.0/bin}"
+ts=$(date +%Y%m%d_%H%M%S)
+
+envval(){ grep -E "^\s*database\.default\.$1\s*=" "$ROOT/.env" | tail -1 | sed -E 's/^[^=]*=\s*//; s/\s+$//; s/^["'\'']//; s/["'\'']$//'; }
+DB_HOST=$(envval hostname); DB_PORT=$(envval port); DB_NAME=$(envval database); DB_USER=$(envval username)
+export MYSQL_PWD="$(envval password)"
+[ -z "$DB_NAME" ] && { echo "No se encontró database.default.database en .env"; exit 2; }
+q(){ "$D/mysql" -h "${DB_HOST:-localhost}" -P "${DB_PORT:-3306}" -u "$DB_USER" "$DB_NAME" -N -e "$1" 2>/dev/null | tr -d '\r'; }
+
+NUCLEO="logsistema loglogin login permiso login_permiso usuarios2 cotizaciones cotizaciones_items facturas operaciones saldos formatos calendar tblconfiguration sucursal"
+EVENTOS="eventos_categorias eventos_servicios eventos_paquetes eventos_paquetes_servicios eventos_clientes_contactos eventos"
+
+estado(){
+  for t in $NUCLEO $EVENTOS; do
+    n=$(q "SELECT COUNT(*) FROM $t")
+    c=$(q "CHECKSUM TABLE $t" | awk '{print $2}')
+    ai=$(q "SET SESSION information_schema_stats_expiry=0; SELECT IFNULL(AUTO_INCREMENT,'-') FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='$t'")
+    echo "$t $n $c $ai"
+  done
+}
+
+for t in $NUCLEO; do "$D/mysqldump" -h "${DB_HOST:-localhost}" -P "${DB_PORT:-3306}" -u "$DB_USER" "$DB_NAME" "$t" > "$B/backup_${t}_$ts.sql" 2>/dev/null; done
+estado > "$OUT/antes.txt"
+
+cd "$ROOT"
+# El PDF de cotizaciones se escribe con nombre fijo en public/files/ (defecto R3, F4): si la carpeta
+# no existía antes de la corrida, se borra al final.
+habia_files=0; [ -e public/files ] && habia_files=1
+PDF_ADEUDO="files/pdfs/.pdf"; habia_pdf=0
+[ -f "$PDF_ADEUDO" ] && { cp -p "$PDF_ADEUDO" "$B/adeudo_$ts.pdf"; habia_pdf=1; }
+
+filtro=()
+[ -n "${1:-}" ] && filtro=(--filter "$1")
+env "database.tests.hostname=${DB_HOST:-localhost}" "database.tests.port=${DB_PORT:-3306}" \
+    "database.tests.database=$DB_NAME" "database.tests.username=$DB_USER" "database.tests.password=$MYSQL_PWD" \
+    "$PHP_BIN" vendor/bin/phpunit -c "$S/phpunit.xml" "${filtro[@]}" "$S" > "$OUT/ultimo.txt" 2>&1
+code=$?
+[ $habia_files -eq 0 ] && rm -rf public/files
+if [ $habia_pdf -eq 1 ]; then cp -p "$B/adeudo_$ts.pdf" "$PDF_ADEUDO"; else rm -f "$PDF_ADEUDO"; fi
+
+# Red de seguridad (mismo orden y WHERE que SmokeTrait::limpiarSmoke)
+P="LIKE 'smoke\\\\_%'"
+CLI="SELECT id FROM usuarios2 WHERE nombre $P"; OPE="SELECT id FROM login WHERE username $P"
+q "DELETE FROM eventos_paquetes WHERE nombre $P; DELETE FROM eventos_servicios WHERE nombre $P; DELETE FROM eventos_categorias WHERE nombre $P;
+   DELETE FROM eventos_clientes_contactos WHERE id_cliente IN ($CLI); DELETE FROM operaciones WHERE idcliente IN ($CLI);
+   DELETE FROM saldos WHERE idorigen IN (SELECT id FROM facturas WHERE idcliente IN ($CLI)); DELETE FROM facturas WHERE idcliente IN ($CLI);
+   DELETE FROM calendar WHERE title $P; DELETE FROM cotizaciones_items WHERE idcotizacion IN (SELECT id FROM (SELECT id FROM cotizaciones WHERE nombres $P) x);
+   DELETE FROM cotizaciones WHERE nombres $P; DELETE FROM logsistema WHERE idcliente IN ($CLI) OR operador IN ($OPE) OR log $P;
+   DELETE FROM usuarios2 WHERE nombre $P; DELETE FROM login_permiso WHERE id_usuario IN ($OPE); DELETE FROM login WHERE username $P;
+   DELETE FROM sucursal WHERE sucursal $P;"
+
+# Restaurar AUTO_INCREMENT exacto (MySQL nunca lo baja de MAX(id)+1)
+while read -r t n c ai; do
+  [ "$ai" != "-" ] && q "ALTER TABLE \`$t\` AUTO_INCREMENT = $ai"
+done < "$OUT/antes.txt"
+estado > "$OUT/despues.txt"
+
+echo "== Núcleo y Eventos: tabla | filas antes→después | checksum | auto_increment =="
+paste -d' ' "$OUT/antes.txt" "$OUT/despues.txt" | while read -r t n1 c1 a1 _ n2 c2 a2; do
+  marca="ok"; { [ "$n1" != "$n2" ] || [ "$c1" != "$c2" ] || [ "$a1" != "$a2" ]; } && marca="CAMBIÓ"
+  printf "%-28s %6s→%-6s %-8s %s→%s %s\n" "$t" "$n1" "$n2" "$( [ "$c1" = "$c2" ] && echo igual || echo distinto)" "$a1" "$a2" "$marca"
+done | tee "$OUT/comparacion.txt"
+cambios=0
+grep -q "CAMBIÓ" "$OUT/comparacion.txt" && { echo "[ERROR] Alguna tabla quedó distinta"; cambios=1; }
+echo "[respaldo] $B/backup_<tabla>_$ts.sql ($(echo $NUCLEO | wc -w) tablas)"
+echo "[archivos] $PDF_ADEUDO: $( [ $habia_pdf -eq 1 ] && { cmp -s "$B/adeudo_$ts.pdf" "$PDF_ADEUDO" && echo 'restaurado idéntico' || echo 'DISTINTO'; } || echo 'no existía; se borró si la prueba lo creó')"
+
+grep -vE "MIB|^\s*$" "$OUT/ultimo.txt" | cut -c1-400 | tail -"${2:-40}"
+[ $code -ne 0 ] && exit $code
+exit $cambios
