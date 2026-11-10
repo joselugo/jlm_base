@@ -1,18 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Access to an undefined property App\\Controllers\\Ajustes\:\:\$model_ticket\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Controllers/Ajustes.php
-
-		-
-			message: '#^Variable \$news_sucursales_nodo might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Ajustes.php
-
-		-
 			message: '#^Access to an undefined property App\\Controllers\\Almacen\:\:\$almacen\.$#'
 			identifier: property.notFound
 			count: 21
@@ -47,12 +35,6 @@ parameters:
 			identifier: property.notFound
 			count: 41
 			path: app/Controllers/Almacen.php
-
-		-
-			message: '#^Variable \$update might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: app/Controllers/Calendario.php
 
 		-
 			message: '#^Access to an undefined property App\\Controllers\\Clientes\:\:\$almacen\.$#'
@@ -295,45 +277,15 @@ parameters:
 			path: app/Controllers/Index.php
 
 		-
-			message: '#^Access to an undefined property App\\Controllers\\Oxxo\:\:\$model_sms\.$#'
-			identifier: property.notFound
-			count: 13
-			path: app/Controllers/Oxxo.php
-
-		-
 			message: '#^Array has 2 duplicate keys with value ''currency'' \(''currency'', ''currency''\)\.$#'
 			identifier: array.duplicateKey
 			count: 2
 			path: app/Controllers/Oxxo.php
 
 		-
-			message: '#^Variable \$mensajesClientes might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Oxxo.php
-
-		-
-			message: '#^Variable \$numerosSms might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Oxxo.php
-
-		-
 			message: '#^Access to an undefined property App\\Controllers\\Reportes\:\:\$model_log\.$#'
 			identifier: property.notFound
-			count: 5
-			path: app/Controllers/Reportes.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Reportes\:\:\$permiso_sindicato\.$#'
-			identifier: property.notFound
 			count: 1
-			path: app/Controllers/Reportes.php
-
-		-
-			message: '#^Undefined variable\: \$id_socio$#'
-			identifier: variable.undefined
-			count: 2
 			path: app/Controllers/Reportes.php
 
 		-
@@ -427,25 +379,7 @@ parameters:
 			path: app/Models/Model_servicios.php
 
 		-
-			message: '#^Variable \$columna might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Models/Model_sms.php
-
-		-
-			message: '#^Variable \$condicion might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Models/Model_sms.php
-
-		-
-			message: '#^Variable \$tabla might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Models/Model_sms.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Model_sucursal\:\:\$db1\.$#'
 			identifier: property.notFound
-			count: 9
+			count: 8
 			path: app/Models/Model_sucursal.php

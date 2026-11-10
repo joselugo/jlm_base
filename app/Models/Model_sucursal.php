@@ -40,12 +40,4 @@ class Model_sucursal extends Model
     $id = $this->db1->insertID();
     return $result ? $id : false;
   }
-  public function get_sucursal_nodos($idsucursal){
-    $builder = $this->db1->table('tblsucursalesnodo');
-    $builder->select('idnodo');
-    $builder->where('idsucursal',$idsucursal);
-    $builder->orderBy('id ASC');
-    $query = $builder->get();
-  return $query ? $query->getResult() : false;
-  }
 }

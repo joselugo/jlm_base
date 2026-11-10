@@ -13,8 +13,8 @@ use Config\Services;
  * Impide abrir por id datos de una sucursal que el usuario no tiene.
  *
  * Los listados se filtran en cada consulta (FiltroSucursal), pero muchas pantallas
- * reciben el id de un cliente, factura, ticket, instalación, cotización, servicio o
- * router: con solo cambiar el número se veían datos de otra sucursal. Este filtro
+ * reciben el id de un cliente, factura, cotización, evento o instalación (heredada):
+ * con solo cambiar el número se veían datos de otra sucursal. Este filtro
  * corre antes de cualquier controlador y revisa esos parámetros (GET y POST).
  *
  *  - idcliente / id_cliente en cualquier ruta: siempre es un cliente (usuarios2).
@@ -30,11 +30,11 @@ class SucursalFilter implements FilterInterface
 
     /**
      * "controlador/metodo" (minúsculas) => [parámetro => tipo].
-     * Tipos: cliente, factura, instalacion, cotizacion, servicio, evento.
+     * Tipos: cliente, factura, instalacion, cotizacion, evento.
      *
      * instalacion protege rutas heredadas del ISP en Clientes que siguen respondiendo por URL
-     * aunque no estén en el menú. servicio quedó sin rutas al retirar Herramientas (F2-0a1);
-     * ambos se retiran en F2-0a2 / F2-0a4 al limpiar esos módulos.
+     * aunque no estén en el menú; se retira en F2-0a5 junto con la tabla instalaciones.
+     * (El tipo servicio se retiró en F2-0a2: quedó sin rutas al borrar Herramientas en F2-0a1.)
      */
     private const POR_RUTA = [
         // Ficha y pestañas del cliente: "id" es el cliente
@@ -134,7 +134,6 @@ class SucursalFilter implements FilterInterface
             'factura'     => $db->table('facturas f')->select('u.sucursal')->join('usuarios2 u', 'u.id = f.idcliente')->where('f.id', $id)->get()->getRow(),
             'instalacion' => $db->table('instalaciones')->select('sucursal')->where('id', $id)->get()->getRow(),
             'cotizacion'  => $db->table('cotizaciones')->select('sucursal')->where('id', $id)->get()->getRow(),
-            'servicio'    => $db->table('tblservicios')->select('sucursal')->where('id', $id)->get()->getRow(),
             'evento'      => $db->table('eventos')->select('sucursal')->where('id', $id)->get()->getRow(),
             default       => null,
         };

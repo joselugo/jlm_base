@@ -66,10 +66,7 @@ class Calendario extends BaseController {
     $seguridad = new Class_seguridad();
     
     $result=$this->model_calendario->get_eventos($sucursal,$where_permiso_sucursal_calendar);
-   // $result_soporte=$this->model_calendario->get_soportes($sucursal,$where_permiso_sucursal);
-   // $result_instalaciones=$this->model_calendario->get_instalaciones($sucursal,$where_permiso_sucursal);
-
-    //print_r($result_instalaciones);
+    // Soportes e instalaciones (ISP) se retiraron del calendario en F2-0a2.
 
     foreach ($result as $fetch) {
     
@@ -91,73 +88,6 @@ class Calendario extends BaseController {
     array_push($events, $e);
   }
 
-/*
-
-   $color="";
-   foreach ($result_soporte as $fetch) {
-    if($fetch->fechavisita=="0000-00-00 00:00:00"){}
-        else{
-    if($fetch->color==""){$color="#0073b7";}else{$color=$fetch->color;}
-
-    $e['id'] = $fetch->id;
-    $e['id_cliente'] = $fetch->idcliente;
-    $e['nombre'] = $fetch->nombre;
-    $e['title'] = "Ticket:".$fetch->id." ".$fetch->asunto." ".$fetch->nombre;
-    $e['tipo'] = $fetch->asunto;
-    $e['tabla'] = "soporte";
-    $e['sucursal'] = $fetch->sucursal;
-    $result_respuestas=$this->model_calendario->get_tickets($fetch->id); 
-    $descripcion="";
-    if($result_respuestas){
-      foreach ($result_respuestas as $items) {
-        $descripcion.=$items->contenido;
-         $descripcion.="<br>";
-         $descripcion.="--------------------------------------------------------------";
-         $descripcion.="<br>";
-      }
-    }
-   
-    $e['descripcion'] = htmlspecialchars_decode($descripcion);
-    if($fetch->fechavisita=="0000-00-00 00:00:00"){$e['start'] = date("Y-m-d")." 00:00:00";}
-    else{ $e['start'] = $fetch->fechavisita;}
-   
-  //  if($fetch->fechaendvisita=="0000-00-00 00:00:00"){$e['end'] = date("Y-m-d")." 00:00:00";}
-    $e['end'] = $fetch->fechaendvisita;
-    $e['backgroundColor']=$fetch->color_ticket;
-    $e['borderColor']=$fetch->color_ticket;
-    $e['allDay'] = false;
-
-    array_push($events, $e);
-    }
-  }
-
-
-
-  foreach ($result_instalaciones as $fetch) {
-     if($fetch->fecha_instalacion=="0000-00-00 00:00:00"){}
-    else{
-     if($fetch->color==""){$color="#00a65a";}else{$color=$fetch->color;}
-
-    $e['id'] = $fetch->id;
-    $e['id_cliente'] = $fetch->userid;
-    $e['nombre'] = $fetch->nombre;
-    $e['title'] = "Intalacion:".$fetch->id." ".$fetch->nombre;
-    $e['tipo'] = "Instalacion";
-    $e['tabla'] = "instalaciones";
-    $e['sucursal'] = $fetch->sucursal;
-    $e['descripcion'] = htmlspecialchars_decode($fetch->descripcion_ins);
-    if($fetch->fecha_instalacion=="0000-00-00 00:00:00"){$e['start'] = date("Y-m-d")." 00:00:00";}
-    else{ $e['start'] = $fetch->fecha_instalacion;}
-   
-    $e['end'] = $fetch->fecha_instalacion_end;
-    $e['backgroundColor']=$color;
-    $e['borderColor']=$color;
-    $e['allDay'] = false;
-
-    array_push($events, $e);
-    }
- 
-  } */
 
 
 
@@ -224,16 +154,14 @@ public function resize(){
 
 
     
-    if($tabla=="soporte"){$update=$this->model_calendario->update_soporte($startdate,$enddate,$eventid);}
+    $update=false;
     if($tabla=="calendar"){$update=$this->model_calendario->update_evento($startdate,$enddate,$eventid,$permiso_sucursal);}
-    if($tabla=="instalaciones"){$update=$this->model_calendario->update_instalaciones($startdate,$enddate,$eventid);}
   //  if($tabla=="pagos"){$update=$this->model_calendario->update_pagos_egresos($startdate,$enddate,$eventid);}
-    
-   
+
+
     if($update){
-    echo json_encode(array('status'=>'success')); 
-    $evento="";
-    if($tabla=="instalaciones"){$evento="Instalacion ".$title;} if($tabla=="soporte"){$evento="Ticket: ".$title;} else {$evento=$title;}
+    echo json_encode(array('status'=>'success'));
+    $evento=$title;
 
     //$row_evento=$this->model_calendario->get_evento_by_id($eventid);
     //$id_cliente=$row_evento->id_cliente;
@@ -261,19 +189,11 @@ public function update_title(){
     $id_cliente=$this->request->getPost("id_cliente");
     $sucursal=$this->request->getPost("sucursal");
   //  $color=$this->request->getPost("color");
-    $tabla=$this->request->getPost("tabla");   /////tabla soporte, no guardar descripcion, porque reemplaza todo el seguimiento
-    if($tabla=="soporte"){
-      $descripcion = str_replace("&amp;nbsp;", " ", $descripcion);
-     $update=$this->model_calendario->update_descripcion_soporte($descripcion,$eventid,$id_cliente);
- }
-
+    $tabla=$this->request->getPost("tabla");
+    $update=false;
     if($tabla=="calendar"){
 
         $update=$this->model_calendario->update_title($title,$descripcion,$eventid,$id_cliente,$sucursal);}
-
-    if($tabla=="instalaciones"){
-      $update=$this->model_calendario->update_descripcion_instalaciones($descripcion,$eventid,$id_cliente);
-    }
   //  if($tabla=="pagos"){$update=$this->model_calendario->update_descripcion_pagos($descripcion,$eventid,$id_cliente);}
     
 
@@ -320,20 +240,29 @@ public function update_title(){
     }else echo acceso_denegado(); 
  }
 
+ /**
+  * Autocompletado de clientes (lo usa Facturación > Lista razón social).
+  * F2-0a2: el término ya no se concatena en el SQL (inyección), se filtra por las sucursales del
+  * usuario y se exige lectura en AGENDA o LISTA_RAZON_SOCIAL. Ya no se une a tblservicios/server/
+  * tblavisouser (ISP): "nodo" y "avatar" se conservan vacíos por compatibilidad con la vista.
+  */
  public function get_clientes_search(){
-         $palabraclave=$this->request->getGet('term');
-         $where = "(u.nombre LIKE '%$palabraclave%')"; 
-         $all_items = $this->model_calendario->getAll_search($where);
-         $array_cliente=array();  
-         if($all_items){   
+         if (! $this->seguridad->Acceso_void('AGENDA', 'LECTURA') && ! $this->seguridad->Acceso_void('LISTA_RAZON_SOCIAL', 'LECTURA')) {
+           echo acceso_denegado();
+           return;
+         }
+         $palabraclave=(string) $this->request->getGet('term');
+         $all_items = $this->model_calendario->getAll_search($palabraclave);
+         $array_cliente=array();
+         if($all_items){
         foreach ($all_items as $items) {
         $array_cliente[]=array(
         "value"=>$items->nombre,
         "id"=>$items->id,
         "nombres"=>$items->nombre,
-        "nodo"=>$items->nodo,
-        "avatar"=>$items->avatar_cliente
-          ); 
+        "nodo"=>"",
+        "avatar"=>""
+          );
         //array_push($array_cliente, $array_item);
       }
      }  echo json_encode($array_cliente);

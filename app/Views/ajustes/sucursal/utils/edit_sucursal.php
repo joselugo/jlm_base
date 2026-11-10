@@ -1,8 +1,8 @@
 <div>
   <ol class="breadcrumb pull-right">
     <li class="breadcrumb-item"><a href="/admin">Inicio</a></li>
-    <li class="breadcrumb-item"><a href="/herramientas/#Ajustes">Ajustes</a></li>
-    <li class="breadcrumb-item"><a href="/herramientas/#Ajustes/ajuste_sucursal">Sucursal</a></li>
+    <li class="breadcrumb-item"><a href="#Ajustes">Ajustes</a></li>
+    <li class="breadcrumb-item"><a href="#Ajustes/ajuste_sucursal">Sucursal</a></li>
     <li class="breadcrumb-item active"><?= $sucursal->sucursal; ?></li>
   </ol>
   <h1 class="page-header">Ajustes generales de sucursal</h1>
@@ -56,15 +56,6 @@
 
               <div class="col-md-8">
                 <input type="text" class="form-control" name="sucursal[rfc]" value="<?= $sucursal->rfc; ?>">
-              </div>
-            </div>
-            <div class="form-group row">
-              <label class="col-form-label col-md-4">Nodos </label>
-
-              <div class="col-md-8">
-                <select name="nodos[]" class="slopnodos" multiple="" style="width: 100%" required="">
-                  <?= $nodos; ?>
-                </select>
               </div>
             </div>
           </div>
@@ -132,11 +123,6 @@
 
 
   <script>
-    var ids = [<?= $nodos_select ; ?>]
-    for (let i = 0; i < ids.length; i++) {
-      $('.slopnodos option[value="' + ids[i] + '"]').prop("selected", true);
-    }
-    $('.slopnodos').select2();
 
     function loginbgs(option) {
       if (!option.id) {

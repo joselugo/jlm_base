@@ -33,16 +33,4 @@ class Model_ajustes extends Model
 		if ($builder->update($data)) return true;
 		else return false;
 	}
-	public function save_nodo_sucursal($data){
-		$builder = $this->db1->table('tblsucursalesnodo');
-		$builder->insert($data);
-		$result = $this->db1->affectedRows();
-		$id = $this->db1->insertID();
-		return $result ? $id : false;
-	}
-	public function delete_nodo_sucursal($idsucursal){
-		$builder = $this->db1->table('tblsucursalesnodo');
-		$builder->where('idsucursal', $idsucursal);
-		return $builder->delete() ? true : false;
-	}
 }

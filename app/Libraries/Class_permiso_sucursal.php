@@ -32,14 +32,6 @@ class Class_permiso_sucursal
 		return $this->string_permisos;
 	}
 
-	function get_permiso_sucursal_ticket($ids_sucursal)
-	{
-		$this->string_permisos = $ids_sucursal == "%%"
-			? "s.id>0"
-			: FiltroSucursal::condicion($ids_sucursal, 'u.sucursal');
-
-		return $this->string_permisos;
-	}
 
 	function get_permiso_sucursal($ids_sucursal)
 	{
@@ -88,14 +80,6 @@ class Class_permiso_sucursal
 		return $this->string_permisos;
 	}
 
-	function get_permiso_nodo($ids_nodo)
-	{
-		$this->string_permisos = $ids_nodo == "%%"
-			? "u.id>0"
-			: FiltroSucursal::condicion($ids_nodo, 'u.nodo');
-
-		return $this->string_permisos;
-	}
 
 		function get_permiso_sucursal_calendar($ids_sucursal)
 	{
@@ -271,14 +255,6 @@ class Class_permiso_sucursal
 			$ids = array_map('intval', explode(",", $ids_sucursal));
 			$this->string_permisos = "t.idsucursal IN (" . implode(",", $ids) . ")";
 		}
-
-		return $this->string_permisos;
-	}
-	function get_permiso_sucursal_server($ids_sucursal)
-	{
-		$this->string_permisos = $ids_sucursal == "%%"
-			? "s.id>0"
-			: FiltroSucursal::condicion($ids_sucursal, 's.idsucursal');
 
 		return $this->string_permisos;
 	}

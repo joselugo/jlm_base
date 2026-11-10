@@ -11,15 +11,13 @@ use CodeIgniter\Database\BaseBuilder;
  *   "1,3"  solo esas
  *   ""     ninguna (no ve datos de sucursal)
  *
- * Toda consulta de datos que pertenecen a una sucursal (clientes, servicios, facturas,
- * pagos, tickets, instalaciones, cotizaciones, eventos, gastos, routers...) debe pasar
- * por aquí. Relación de cada dato con su sucursal:
+ * Toda consulta de datos que pertenecen a una sucursal (clientes, facturas, pagos,
+ * cotizaciones, eventos, calendario, almacén, gastos...) debe pasar por aquí.
+ * Relación de cada dato con su sucursal:
  *   clientes          usuarios2.sucursal
- *   servicios         tblservicios.sucursal
  *   facturas / pagos  usuarios2.sucursal del cliente (facturas.idcliente, operaciones.idcliente)
- *   tickets           usuarios2.sucursal del cliente (soporte.idcliente)
- *   routers / nodos   tblsucursalesnodo (idnodo -> idsucursal)
- *   instalaciones, cotizaciones, calendar, almacen: columna sucursal; gastos: idsucursal
+ *   eventos, cotizaciones, calendar, almacen: columna sucursal; gastos: idsucursal
+ *   (F2-0a2: se retiraron servicios ISP, tickets y routers/nodos; permiteNodo ya no existe)
  */
 final class FiltroSucursal
 {
@@ -92,17 +90,4 @@ final class FiltroSucursal
         return $fila !== null && self::permite($fila->sucursal);
     }
 
-    /** ¿El usuario puede ver este router / nodo (según tblsucursalesnodo)? */
-    public static function permiteNodo(int|string|null $idnodo): bool
-    {
-        if (self::todas()) {
-            return true;
-        }
-        $ids = self::ids();
-        if ($ids === []) {
-            return false;
-        }
-
-        return db_connect()->table('tblsucursalesnodo')->where('idnodo', (int) $idnodo)->whereIn('idsucursal', $ids)->countAllResults() > 0;
-    }
 }

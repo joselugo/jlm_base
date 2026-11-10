@@ -10,115 +10,14 @@ class Model_formatos extends Model{
         $this->db1=$db1;
     }
 
-    function get_serie_antena($id_cliente){
-        $builder = $this->db1->table('usuarios2 u');
-        $builder->select('ts.*,u.nombre');
-        $builder->join('tblservicios ts', 'u.id = ts.idcliente'); 
-        $builder->where('u.id', $id_cliente); 
-                   
-        $query=$builder->get();
-        if($query != false) return $query->getRow();
-        else return false;
-    }
 
 
-    function get_serie_modem($id_cliente){
-        $builder = $this->db1->table('productos p');
-        $builder->select('a.*,p.producto');
-        $builder->join('almacen a', 'p.id = a.productoid');
-        $builder->where('a.userid',$id_cliente); 
-        $where='(p.id=76 OR p.id=68 OR p.id=59 OR p.id=34 OR p.id=31 OR p.id=10 OR p.id=5)';
-        $builder->where($where);
-      
-                             
-                   
-        $query=$builder->get();
-        if($query != false) return $query->getRow();
-        else return false;
-    }
 
-     function getAll_tickets(){
 
-        $builder = $this->db1->table('soporte s');
-        $builder->select('s.*,u.nombre,d.dp as departamento,d.color as colord');
-        $builder->join('usuarios2 u', 'u.id = s.idcliente');
-        $builder->join('departamentos d', 'd.id = s.dp');
-        $builder->where("(s.estado='abierto' OR s.estado='respondido')");              
-        $builder->orderBy('s.id DESC');
 
-         $query=$builder->get();
-        if($query != false) return $query->getResult();
-        else return false;
-    }
 
-        function get_cliente($id_cliente){
-        $builder = $this->db1->table('usuarios2 u');
-        $builder->select('ts.id idservicio,ts.*,u.nombre,u.telefono,u.movil,u.correo,u.cedula,u.direccion_principal,u.codigo,p.plan');
-        $builder->join('tblservicios ts', 'u.id = ts.idcliente');
-        $builder->join('perfiles p', 'p.id = ts.idperfil');  
-        $builder->where('u.id', $id_cliente); 
-                   
-        $query=$builder->get();
-        if($query != false) return $query->getRow();
-        else return false;
-    
-    }
 
-    function get_servicios_cliente($id_cliente){
 
-       $builder = $this->db1->table('tblservicios t');
-       $builder->select('t.*,p.*,s.nodo as server,t.id as id_servicio');
-       $builder->join('perfiles p','p.id = t.idperfil');
-       $builder->join('server s','s.id = t.nodo');
-       $builder->where('t.idcliente',$id_cliente);              
-       $builder->orderBy('t.id DESC');
-       $query=$builder->get();
-       if($query != false)  return $query->getResult();
-    else return false;
-       
-    }
-
-      function get_materiales_cliente($id_cliente){
-
-       $builder = $this->db1->table('instalaciones i');
-       $builder->select('i.notas,m.*,p.producto');
-       $builder->join('materiales m','i.id = m.idinstall');
-      $builder->join('almacen a','a.id = m.idalmacen');
-      $builder->join('productos p','p.id = productoid');
-       $builder->where('i.userid',$id_cliente);
-       $builder->where('m.tipopro','producto');               
-       $query=$builder->get();
-       if($query != false)  return $query->getResult();
-    else return false;
-       
-    }
-
-      function get_accesorios_cliente($id_cliente){
-
-       $builder = $this->db1->table('instalaciones i');
-       $builder->select('i.notas,m.*,p.producto,p.medida');
-       $builder->join('materiales m','i.id = m.idinstall');
-      $builder->join('almacen a','a.id = m.idalmacen');
-      $builder->join('productos p','p.id = productoid');
-       $builder->where('i.userid',$id_cliente);
-       $builder->where('m.tipopro','accesorio');               
-       $query=$builder->get();
-       if($query != false)  return $query->getResult();
-    else return false;
-       
-    }
-
-       function get_cliente_install($id_cliente){
-
-       $builder = $this->db1->table('instalaciones i');
-       $builder->select('i.*,l.nombre'); 
-       $builder->join('login l','l.id = i.idtecnico','left');
-       $builder->where('i.userid',$id_cliente);              
-       $query=$builder->get();
-       if($query != false)  return $query->getRow();
-    else return false;
-       
-    }
 
         function get_facturas_by_cliente($id_cliente){
         $builder = $this->db1->table('facturas');

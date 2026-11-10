@@ -33,17 +33,6 @@ var $db1;
         $query = $builder->get();
         return $query ? $query->getRow() : false;
     }
-     public function get_data_servicios(String $idcliente)
-  {
-    $builder = $this->db1->table('tblservicios ts');
-    $builder->select('ts.id,se.ip,se.usuario,se.contrasena,se.port_api puerto');
-    $builder->join('server se', 'se.id=ts.nodo', 'left');
-    $builder->join('usuarios2 us', 'us.id=ts.idcliente', 'left');
-    $builder->where('ts.idcliente', $idcliente);
-    $builder->where('us.estado', 'SUSPENDIDO');
-    $query = $builder->get();
-    return $query ? $query->getResult() : false;
-  }
      public function insert_operacion($data)
   {
     $builder = $this->db1->table('operaciones');

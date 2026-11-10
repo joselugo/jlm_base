@@ -26,56 +26,8 @@ class Model_calendario extends Model{
 
     }
 
-      function get_soportes($sucursal,$where_permiso){
 
-        $hoy=date('Y-m-d')." 23:59:59";
-        $datepast=date('Y-m-d',strtotime($hoy.' -6 month'));
-        $builder = $this->db1->table('soporte s');
-        $builder->select('s.*,u.nombre,d.color as color_ticket,t.sucursal');
-        $builder->join('usuarios2 u', 'u.id=s.idcliente');
-        $builder->join('departamentos d', 'd.id=s.dp');
-        $builder->join('tblservicios t', 't.idcliente=s.idcliente');
-       if($sucursal!="TODOS"){$builder->where("t.sucursal",$sucursal);}
-       else{$builder->where($where_permiso);}
-        $builder->where('s.fecha_soporte BETWEEN ' . $this->db1->escape($datepast) . ' AND ' . $this->db1->escape($hoy));
-        $builder->groupBy('s.id'); 
-                   
-        $query=$builder->get();
-        if($query != false) return $query->getResult();
-        else return false;
-    }
 
-      function get_instalaciones($sucursal,$where_permiso){
-        $hoy=date('Y-m-d');
-        $datepast=date('Y-m-d',strtotime($hoy.' -6 month'));
-        $builder = $this->db1->table('instalaciones i');
-        $builder->select('i.*,u.nombre,t.sucursal');
-        $builder->join('usuarios2 u', 'u.id=i.userid');
-        $builder->join('tblservicios t', 't.idcliente=i.userid'); 	
-        if($sucursal!="TODOS"){$builder->where("t.sucursal",$sucursal);}
-        else{$builder->where($where_permiso);}
-
-        
-      //  $builder->where('i.estate','NO INSTALADO');
-        $builder->where('i.fecha_ingreso BETWEEN ' . $this->db1->escape($datepast) . ' AND ' . $this->db1->escape($hoy));
-        $builder->where('(u.estado= "ACTIVO" OR u.estado="SUSPENDIDO")');
-        $builder->groupBy('i.id'); 
-                   
-        $query=$builder->get();
-        if($query != false) return $query->getResult();
-        else return false;
-    }
-
-      function get_tickets($id){
-        $builder = $this->db1->table('ticket');
-        $builder->select('*');
-        $builder->where('idticket',$id);
-        $builder->orderBy('id','ASC'); 
-                   
-        $query=$builder->get();
-        if($query != false) return $query->getResult();
-        else return false;
-    }
 
         function get_tipos(){
         $builder = $this->db1->table('calendar_tipos');
@@ -100,29 +52,7 @@ class Model_calendario extends Model{
     }
 
 
-    function get_evento_by_id_instalaciones($id){
-        $builder = $this->db1->newQuery();
-        $builder->select('i.*, u.nombre');
-        $builder->from('instalaciones i');
-        $builder->join('usuarios2 u',"i.userid = u.id");  
-        $builder->where('i.id',$id); 
-                   
-        $query=$builder->get();
-        if($query != false) return $query->getRow();
-        else return false;
-    }
 
-     function get_evento_by_id_soporte($id){
-        $builder = $this->db1->newQuery();
-        $builder->select('s.*, u.nombre');
-        $builder->from('soporte s');
-        $builder->join('usuarios2 u',"s.idcliente = u.id");  
-        $builder->where('s.id',$id); 
-                   
-         $query=$builder->get();
-        if($query != false) return $query->getRow();
-        else return false;
-    }
 
 
        function get_pagos(){
@@ -174,31 +104,7 @@ class Model_calendario extends Model{
         else return false;
     }
 
-      function update_soporte($startdate,$enddate,$id){
-         $data = array(
-        'fechavisita' =>  $startdate,
-        'fechaendvisita' => $enddate
-     );
 
-        $builder = $this->db1->table('soporte');
-        $builder->where('id', $id);
-        if($builder->update($data))return true;
-        else return false;
-
-
-
-    }
-
-     function update_instalaciones($startdate,$enddate,$id){
-         $data = array(
-        'fecha_instalacion' =>  $startdate,
-        'fecha_instalacion_end' => $enddate
-        );
-        $builder = $this->db1->table('instalaciones');
-        $builder->where('id', $id);
-        if($builder->update($data))return true;
-        else return false;
-    }
 
       function update_pagos_egresos($startdate,$enddate,$id){
         $builder = $this->db1->newQuery();
@@ -239,23 +145,7 @@ class Model_calendario extends Model{
     }
 
 
-    function update_descripcion_soporte($descripcion,$id,$id_cliente){
-       
 
-
-        $builder = $this->db1->table('ticket');
-        $builder->where('idticket', $id);
-        if($builder->update(['contenido'=>$descripcion]))return true;
-        else return false;
-    }
-
-    function update_descripcion_instalaciones($descripcion,$id,$id_cliente){
-        
-        $builder = $this->db1->table('instalaciones');
-        $builder->where('id', $id);
-        if($builder->update(['descripcion_ins'=>$descripcion]))return true;
-        else return false;
-    }
 
      function update_descripcion_pagos($descripcion,$id){
         $builder = $this->db1->newQuery();
@@ -293,17 +183,21 @@ class Model_calendario extends Model{
 
     }
 
-     function getAll_search($where){
-        $builder = $this->db1->newQuery();
-       
-        $builder->select('u.*,s.nodo,b.avatar_cliente');
-        $builder->from('usuarios2 u');
-        $builder->join('tblservicios t','t.idcliente = u.id');
-        $builder->join('server s','s.id = t.nodo');
-        $builder->join('tblavisouser b','b.cliente = u.id');
-       
-        $builder->where($where, NULL, FALSE );
-                      
+    /**
+     * Clientes cuyo nombre contiene $termino, de las sucursales del usuario.
+     * F2-0a2: antes recibía un WHERE armado con el texto del usuario (inyección SQL) y exigía
+     * servicio ISP (INNER JOIN a tblservicios/server/tblavisouser): un cliente sin servicio no aparecía.
+     */
+     function getAll_search(string $termino){
+        $termino = trim($termino);
+        if ($termino === '') {
+            return false;
+        }
+        $builder = $this->db1->table('usuarios2 u');
+        $builder->select('u.*');
+        $builder->like('u.nombre', $termino);
+        \App\Libraries\FiltroSucursal::aplicar($builder, 'u.sucursal');
+
         $query = $builder->get();
 
         if($query->getNumRows()>0){
@@ -326,20 +220,6 @@ class Model_calendario extends Model{
     }
 
 
-        function get_log_instalaciones($tipo){
-        $builder = $this->db1->newQuery();
-        $builder->select('*');
-        $builder->from('logsistema');
-        $builder->where('tipo',$tipo);                  
-        $builder->order_by('id ASC');
-        $query = $builder->get();
-
-        if($query->getNumRows()>0){
-            return $query->getResult();
-        }else{
-            return false;
-        }
-    }
 
 
 }

@@ -1,6 +1,6 @@
 <ol class="breadcrumb pull-right">
-  <li class="breadcrumb-item"><a href="/herramientas">Inicio</a></li>
-  <li class="breadcrumb-item"><a href="/herramientas/#ajustes">Ajustes</a></li>
+  <li class="breadcrumb-item"><a href="<?= base_url() ?>">Inicio</a></li>
+  <li class="breadcrumb-item"><a href="#ajustes">Ajustes</a></li>
   <li class="breadcrumb-item active">sms</li>
 </ol>
 
@@ -298,7 +298,6 @@
     $('.gatewaycode option[value="<?= $sms->pais; ?>"]').prop('selected', true);
     /*    $('.nexmocode option[value="52"]').prop('selected', true);
        $('.masivocode option[value="51"]').prop('selected', true);
-       $('.mikrotikcode option[value="51"]').prop('selected', true);
        $('.whatsmsapicode option[value="0"]').prop('selected', true);
        $('.whatsappapicode option[value="0"]').prop('selected', true);
        $('.waboxappcode option[value="0"]').prop('selected', true);

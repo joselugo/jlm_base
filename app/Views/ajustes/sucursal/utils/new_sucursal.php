@@ -10,12 +10,6 @@
         <div class="input-group">
           <input type="text" class="form-control" name="sucursal[alias]" placeholder="Piedra de agua" required title="Debe un alias">
         </div>
-        <label>Nodos:</label>
-        <div class="input-group">
-          <select name="nodos[]" class="slopnodos" multiple="" style="width: 100%" required="">
-            <?= $nodos;?>
-          </select>
-        </div>
       </div>
     </div>
   </div>
@@ -28,7 +22,6 @@
 
 
 <script>
-  $('.slopnodos').select2();
   $(function() {
 
     $('#modaltmp').modal('show');

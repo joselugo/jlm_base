@@ -474,13 +474,8 @@
 
 
 
-        if (event.tabla == "soporte" || event.tabla == "instalaciones") {
-          $("#serchwi").attr("disabled", true);
-          $("#sucursal_e").attr("disabled", true);
-        } else {
-          $("#serchwi").attr("disabled", false);
-          $("#sucursal_e").attr("disabled", false);
-        }
+        $("#serchwi").attr("disabled", false);
+        $("#sucursal_e").attr("disabled", false);
 
         if (event.tabla == "pagos") {
           $("#paleta_color").css("display", "none");

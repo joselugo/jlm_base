@@ -336,7 +336,7 @@ $(function() {
       } else {
         $('#gritter-notice-wrapper').remove();
         alerta('exito', 'Datos actualizados correctamente.');
-	window.location = "/herramientas";
+	window.location = "<?= base_url() ?>";
       }
     },
     error: function(response) {

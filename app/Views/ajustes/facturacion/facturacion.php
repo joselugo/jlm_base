@@ -1,7 +1,7 @@
 <div>
   <ol class="breadcrumb pull-right">
-    <li class="breadcrumb-item"><a href="/herramientas">Inicio</a></li>
-    <li class="breadcrumb-item"><a href="/herramientas/#ajustes">Ajustes</a></li>
+    <li class="breadcrumb-item"><a href="<?= base_url() ?>">Inicio</a></li>
+    <li class="breadcrumb-item"><a href="#ajustes">Ajustes</a></li>
     <li class="breadcrumb-item active">Facturación</li>
   </ol>
 
@@ -99,34 +99,6 @@
               </div>
             </div>
 
-            <div class="form-group row">
-              <label class="col-form-label col-md-4">Reconexión <i class="far fa-question-circle fa-lg" style="cursor:pointer" data-toggle="tooltip" data-placement="top" title="" data-original-title="Puede indicar el monto de Reconexion(Cliente Suspendido) indicando un monto fijo o un porcentaje(Ejm: 5%).Dejar 0 para desactivar"></i></label>
-              <div class="col-md-8">
-                <input type="text" pattern="[0-9]+(\.[0-9]{0,2})?%?" class="form-control" name="ajuste[reconexion_cliente]" value="<?= $config['reconexion_cliente']; ?>">
-              </div>
-            </div>
-
-            <div class="form-group row">
-              <label class="col-form-label col-md-4">Aplicar reconexión</label>
-              <div class="col-md-8">
-                <div class="radio radio-css radio-inline">
-                  <input type="radio" name="ajuste[tipo_reconexion]" id="tipo_reconexion1" value="1" <?= $config['tipo_reconexion'] == 1 ? "checked" : ""; ?>>
-                  <label for="tipo_reconexion1">Al suspender</label>
-                </div>
-                <div class="radio radio-css radio-inline">
-                  <input type="radio" name="ajuste[tipo_reconexion]" id="tipo_reconexion2" value="2" <?= $config['tipo_reconexion'] == 2 ? "checked" : ""; ?>>
-                  <label for="tipo_reconexion2">Próxima factura</label>
-                </div>
-              </div>
-            </div>
-
-            <div class="form-group row">
-              <label class="col-form-label col-md-4">Texto Reconexión <i class="far fa-question-circle fa-lg" style="cursor:pointer" data-toggle="tooltip" data-placement="top" title="" data-original-title="Inidique el concepto con el cual será agregado en la factura del cliente."></i></label>
-              <div class="col-md-8">
-                <input type="text" required class="form-control" name="ajuste[reconexion_texto]" value="<?= $config['reconexion_texto']; ?>" placeholder="Mora por reconexión">
-              </div>
-            </div>
-
 
             <div class="form-group row">
               <label class="col-form-label col-md-4">Mora <i class="far fa-question-circle fa-lg" style="cursor:pointer" data-toggle="tooltip" data-placement="top" title="" data-original-title="Puede indicar el monto de mora por vencimiento (1 día despues del vencimiento de la factura) indicando un monto fijo o un porcentaje(Ejm: 5%)."></i></label>
@@ -143,14 +115,6 @@
               </div>
             </div>
 
-
-            <!-- <div class="form-group row d-none">
-              <label class="col-form-label col-md-4">No Activar con Deuda <i class="far fa-question-circle fa-lg" style="cursor:pointer" data-toggle="tooltip" data-placement="top" title="" data-original-title="Si Activa esta opción el cliente no será Activado cuando tenga otras facturas por pagar. Por ejemplo si el cliente debe 2 facturas y solo paga 1 este no será Activado."></i></label>
-              <div class="col-md-8">
-                <input type="hidden" name="ajuste[no_activa_deuda]">
-                <input class="chk" type="checkbox" name="ajuste[no_activa_deuda]">
-              </div>
-            </div> -->
 
 
             <div class="form-group row">
@@ -182,22 +146,6 @@
               <div class="col-md-8">
                 <input type="hidden" name="ajuste[valida_pago]">
                 <input class="chk" type="checkbox" name="ajuste[valida_pago]" <?= $config['valida_pago'] == 'on' ? "checked" : ""; ?>>
-              </div>
-            </div>
-
-            <div class="form-group row">
-              <label class="col-form-label col-md-4">Facturar Suspendidos <i class="far fa-question-circle fa-lg" style="cursor:pointer" data-toggle="tooltip" data-placement="top" title="" data-original-title="Al estar activo permite seguir creando factura automaticamente a clientes suspendidos"></i></label>
-              <div class="col-md-8">
-                <input type="hidden" name="ajuste[facturacontinua]">
-                <input class="chk" type="checkbox" name="ajuste[facturacontinua]" <?= $config['facturacontinua'] == 'on' ? "checked" : ""; ?>>
-              </div>
-            </div>
-
-            <div class="form-group row">
-              <label class="col-form-label col-md-4">SMS al suspender <i class="far fa-question-circle fa-lg" style="cursor:pointer" data-toggle="tooltip" data-placement="top" title="" data-original-title="Enviar sms notificando que su servicio fue suspendido. Esta función solo está disponible para cortes Automáticos."></i></label>
-              <div class="col-md-8">
-                <input type="hidden" name="ajuste[sms_suspendido]">
-                <input class="chk" type="checkbox" name="ajuste[sms_suspendido]" <?= $config['sms_suspendido'] == 'on' ? "checked" : ""; ?>>
               </div>
             </div>
 

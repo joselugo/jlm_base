@@ -107,19 +107,6 @@ class Model_reportes extends Model {
 
 
 
-		public function get_all_reportes($estado,$permiso)
-	{
-
-		$builder = $this->db1->table('reportes re');
-		$builder->select('re.*,so.id as id_socio,so.nombre,so.apellidos');
-		$builder->join('socios so', 'so.id = re.idsocio');
-		if($estado!="%%"){$builder->where("estado",$estado);}
-		$builder->where($permiso);
-        $builder->orderBy('re.id', "ASC");
-        $query=$builder->get();
-		if($query != false)	return $query->getResult();
-		else return false;
-	}	
 
 		public function get_documentos_by_id($id,$where)
 	{

@@ -67,9 +67,9 @@ class Ajustes extends BaseController
    */
   private function secciones_visibles(): array
   {
+    // F2-0a2: sin TICKETS, CAMBIOS_MASIVOS, ZONAS ni RUTAS (secciones ISP retiradas).
     $claves = ['AJUSTES', 'GENERAL', 'GESTION_PERSONAL', 'CONFIG_FACTURACION', 'PASARELAS_PAGO', 'EDITOR_PLANTILLAS',
-      'TICKETS', 'CAMBIOS_MASIVOS', 'ZONAS', 'SMS', 'CLOUD', 'GOOGLE', 'CREATE_BACKUP', 'LOG', 'SYSTEM', 'RUTAS',
-      'SUCURSAL', 'AJUSTES_ALMACEN'];
+      'SMS', 'CLOUD', 'GOOGLE', 'CREATE_BACKUP', 'LOG', 'SYSTEM', 'SUCURSAL', 'AJUSTES_ALMACEN'];
     $puede = [];
     foreach ($claves as $clave) {
       $puede[$clave] = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso($clave)) >= 1;
@@ -78,71 +78,7 @@ class Ajustes extends BaseController
     return $puede;
   }
 
-  public function tickets()
-  {
-    if (isset($_SESSION['id_usuario8291'])) {
-      $tipoacceso = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso('TICKETS'));
-      if ($tipoacceso >= 1) {
-        echo view('ajustes/tickets');
-      } else {
-        echo acceso_denegado();
-      }
-    } else {
-      $this->seguridad->login_back();
-    }
-  }
 
-  public function get_departaments_tickets_json()
-  {
-    if (isset($_SESSION['id_usuario8291'])) {
-      $tipoacceso = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso('TICKETS'));
-      if ($tipoacceso >= 1) {
-
-        $tickets = $this->model_ticket->get_departaments_tickets_json();
-
-        $array_departamentos = array();
-        $tool = "";
-
-        if ($tickets) {
-          foreach ($tickets as $items) {
-            if ($tipoacceso == 1) {
-              $tool = "";
-            } else if ($tipoacceso == 2) {
-              $tool = '<td class=" text-center">
-                            <a onclick="view_ticket(\'' . $items->id . '\');get_all_tickets_client(\'' . $items->idcliente . '\');" data-toggle="tooltip" title="Ver ticket" class="btn btn-default btn-icon btn-sm"><i class="far fa-edit"></i></a>
-                            <a class="btn btn-default btn-icon btn-sm" role="button"  data-trigger="click" data-ajaxpoputo="ticket/popover?id=' . $items->id . '"><i class="far fa-eye"></i></a>
-                            <a onclick="close_ticket(\'' . $items->id . '\')" data-toggle="tooltip" title="Cerrar ticket" class="btn btn-default btn-icon btn-sm"><i class="far fa-times-circle"></i></a></td>';
-            } else if ($tipoacceso == 3) {
-              $tool = '<td class=" text-center">
-                            <a data-toggle="tooltip" title="Eliminar" class="btn btn-default btn-icon btn-sm" onclick="delete_ticket(\'' . $items->id . '\',\'' . $items->asunto . '\')"><i class="far fa-trash-alt" aria-hidden="true"></i></a>
-                            <a onclick="view_ticket(\'' . $items->id . '\');get_all_tickets_client(\'' . $items->idcliente . '\');" data-toggle="tooltip" title="Ver ticket" class="btn btn-default btn-icon btn-sm"><i class="far fa-edit"></i></a>
-                            <a class="btn btn-default btn-icon btn-sm" role="button"  data-trigger="click" data-ajaxpoputo="ticket/popover?id=' . $items->id . '"><i class="far fa-eye"></i></a>
-                            <a onclick="close_ticket(\'' . $items->id . '\')" data-toggle="tooltip" title="Cerrar ticket" class="btn btn-default btn-icon btn-sm"><i class="far fa-times-circle"></i></a></td>';
-            }
-
-            $array_items = array(
-              "id" => $items->id,
-              "departamento" => '<span style="color:' . $items->color . ';border: 1px solid ' . $items->color . ';padding: 2px 5px;border-radius: 5px;text-transform: uppercase;font-size: 9.5px;font-weight: 700;">' . strtoupper($items->departamento) . '</span>',
-              "remitente" => $items->remitente,
-              "asunto" => $items->asunto,
-              "tecnico" => $items->tecnico,
-              "fecha" => date('d/m/Y - h:i a', strtotime($items->fecha)),
-              "ubicacion" => $items->ubicacion,
-              "operador" => $items->operador,
-              "respuesta" => $items->respuesta,
-              "tool" => $tool
-            );
-            array_push($array_departamentos, $array_items);
-          }
-        }
-        echo '{"data":' . json_encode($array_departamentos) . '}';
-      } else {
-        echo acceso_denegado();
-      }
-    } else {
-      $this->seguridad->login_back();
-    }
-  }
   public function ajuste_sucursal()
   {
     if ($this->seguridad->Acceso('SUCURSAL', 'LECTURA', $_SESSION['id_usuario8291'])) {
@@ -189,16 +125,9 @@ class Ajustes extends BaseController
     if ($this->seguridad->Acceso('SUCURSAL', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
       $idsucursal = $this->request->getGet('idsucursal');
       $sucursal = $this->model_sucursal->get_sucursal($idsucursal);
-      $nodos = $this->model_sucursal->get_sucursal_nodos($idsucursal);
-      $txt_select="";
+      // F2-0a2: la sucursal ya no se relaciona con nodos de red (tblsucursalesnodo).
       if ($sucursal ) {
-        foreach ($nodos as $key => $value) {
-          $txt_select.=$key==0?"".$value->idnodo:",".$value->idnodo;
-        }
-        $options = $this->model_selectores->get_all_nodos();
-        $data['nodos'] = $options ? $options : array();
         $data['idsucursal'] = $idsucursal;
-        $data['nodos_select'] = $txt_select;
         $data['sucursal'] = $sucursal[0];
         return view("ajustes/sucursal/utils/edit_sucursal", $data);
       } else {
@@ -216,16 +145,6 @@ class Ajustes extends BaseController
       $sucursal_telefono = $this->request->getPost('sucursal[telefono]');
       $sucursal_rfc = $this->request->getPost('sucursal[rfc]');
       $alias = $this->request->getPost('sucursal[alias]');
-      $sucursal_nodos = $this->request->getPost('nodos[]');
-      $this->model_ajustes->delete_nodo_sucursal($idsucursal);
-      foreach ($sucursal_nodos as $value) {
-        $data = [
-          "idnodo" => $value,
-          "idsucursal" => $idsucursal
-        ];
-
-        $news_sucursales_nodo=$this->model_ajustes->save_nodo_sucursal($data);
-      }
 
       $data_sucursal = [
         'sucursal' => $sucursal_nombre ? $sucursal_nombre : "",
@@ -236,7 +155,7 @@ class Ajustes extends BaseController
         'alias' => $alias ? $alias : ""
       ];
       $result_save_sucursal = $this->model_sucursal->update_sucursal($idsucursal, $data_sucursal);
-      if ($result_save_sucursal or $news_sucursales_nodo) {
+      if ($result_save_sucursal) {
         echo 1;
         $txt_log = "Sucursal modificada ID : $idsucursal";
         $insert_log = $this->model_log->insert_log(0, "Configuracion[sucursal]", $txt_log, $_SESSION['id_usuario8291']);
@@ -313,9 +232,7 @@ class Ajustes extends BaseController
   public function new_sucursal()
   {
     if ($this->seguridad->Acceso('SUCURSAL', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      $options=$this->model_selectores->get_all_nodos();
-      $data['nodos']=$options?$options:array();
-      return view("ajustes/sucursal/utils/new_sucursal",$data);
+      return view("ajustes/sucursal/utils/new_sucursal");
     }
   }
   public function save_new_sucursal()
@@ -323,21 +240,12 @@ class Ajustes extends BaseController
     if ($this->seguridad->Acceso('SUCURSAL', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
       $sucursal_nombre = $this->request->getPost('sucursal[nombre]');
       $alias = $this->request->getPost('sucursal[alias]');
-      $sucursal_nodos = $this->request->getPost('nodos[]');
-      $nodos = array();
       $data_sucursal = [
         "sucursal" => $sucursal_nombre,
         "alias" => $alias
       ];
       $idsucursal = $this->model_sucursal->new_sucursal($data_sucursal);
       if ($idsucursal) {
-        foreach ($sucursal_nodos as $value) {
-          $data = [
-            "idnodo" => $value,
-            "idsucursal" => $idsucursal,
-          ];
-          $this->model_ajustes->save_nodo_sucursal($data);
-        }
         $txt_log = "Se agrego una nueva sucursal ID : $idsucursal";
         $insert_log = $this->model_log->insert_log(0, "facturas(categoria)", $txt_log, $_SESSION['id_usuario8291']);
         echo 1;
@@ -605,7 +513,7 @@ class Ajustes extends BaseController
   public function facturacion()
   {
     if ($this->seguridad->Acceso('CONFIG_FACTURACION', 'LECTURA', $_SESSION['id_usuario8291'])) {
-      $ids = array(29, 62, 19, 12, 38, 34, 54, 119, 35, 90, 43, 45, 63, 53, 55, 80, 107);
+      $ids = array(29, 62, 19, 12, 38, 35, 90, 43, 45, 63, 53, 107); // F2-0a2: sin reconexión, facturar suspendidos ni SMS al suspender (ISP)
       $config = $this->model_configuracion->get_configuracion_name($ids);
       if ($config) {
         $data['config'] = $config;
@@ -624,9 +532,6 @@ class Ajustes extends BaseController
       $currency = $this->request->getPost('ajuste[currency]');
       $nfacturalegal = $this->request->getPost('ajuste[nfacturalegal]');
       $optlegal = $this->request->getPost('ajuste[optlegal]');
-      $reconexion_cliente = $this->request->getPost('ajuste[reconexion_cliente]');
-      $tipo_reconexion = $this->request->getPost('ajuste[tipo_reconexion]');
-      $reconexion_texto = $this->request->getPost('ajuste[reconexion_texto]');
       $mora_cliente = $this->request->getPost('ajuste[mora_cliente]');
       $mora_cliente = $this->request->getPost('ajuste[mora_cliente]');
       $mora_texto = $this->request->getPost('ajuste[mora_texto]');
@@ -634,11 +539,9 @@ class Ajustes extends BaseController
       $send_pagado = $this->request->getPost('ajuste[send_pagado]');
       $send_recibo = $this->request->getPost('ajuste[send_recibo]');
       $valida_pago = $this->request->getPost('ajuste[valida_pago]');
-      $facturacontinua = $this->request->getPost('ajuste[facturacontinua]');
-      $sms_suspendido = $this->request->getPost('ajuste[sms_suspendido]');
       $sms_alpagar = $this->request->getPost('ajuste[sms_alpagar]');
       $data = array();
-      $ids = array(29, 62, 19, 12, 38, 34, 54, 119, 35, 90, 43, 45, 63, 53, 55, 80, 107);
+      $ids = array(29, 62, 19, 12, 38, 35, 90, 43, 45, 63, 53, 107); // F2-0a2: sin reconexión, facturar suspendidos ni SMS al suspender (ISP)
       $data[] = [
         'id' => 29,
         'value' => $moneda_letra
@@ -658,18 +561,6 @@ class Ajustes extends BaseController
       $data[] = [
         'id' => 38,
         'value' => $optlegal
-      ];
-      $data[] = [
-        'id' => 34,
-        'value' => $reconexion_cliente
-      ];
-      $data[] = [
-        'id' => 54,
-        'value' => $tipo_reconexion
-      ];
-      $data[] = [
-        'id' => 119,
-        'value' => $reconexion_texto
       ];
       $data[] = [
         'id' => 35,
@@ -694,14 +585,6 @@ class Ajustes extends BaseController
       $data[] = [
         'id' => 53,
         'value' => $valida_pago
-      ];
-      $data[] = [
-        'id' => 55,
-        'value' => $facturacontinua
-      ];
-      $data[] = [
-        'id' => 80,
-        'value' => $sms_suspendido
       ];
       $data[] = [
         'id' => 107,
@@ -819,301 +702,6 @@ class Ajustes extends BaseController
       echo $insert ? 1 : 2;
     }
   }
-  public function ajustes_tickets()
-  {
-    if ($this->seguridad->Acceso('TICKETS', 'LECTURA', $_SESSION['id_usuario8291'])) {
-      return view('ajustes/tickets/tickets');
-    }
-  }
-  public function ticket_json()
-  {
-    if ($this->seguridad->Acceso('TICKETS', 'LECTURA', $_SESSION['id_usuario8291'])) {
-      $departamentos = $this->model_configuracion->get_departamentos();
-      if ($departamentos) {
-        foreach ($departamentos as $value) {
-          $id = $value->id;
-          $value->tool = "
-          <a onclick=\"getmodal('ajustes/edit_departamento?id=$id','Editar departamento','lg');\" data-toggle=\"tooltip\" title=\"\" class=\"btn btn-default btn-icon btn-sm\" data-original-title=\"Editar\">
-            <i class=\"far fa-edit\"></i>
-          </a><a data-toggle=\"tooltip\" title=\"\" class=\"btn btn-default btn-icon btn-sm\" onclick=\"delete_dp('$id')\" data-original-title=\"Eliminar\">
-            <i class=\"far fa-trash-alt\" aria-hidden=\"true\"></i>
-          </a>";
-        }
-      }
-      $data['data'] = $departamentos;
-      return json_encode($data);
-    }
-  }
-  public function edit_departamento()
-  {
-    if ($this->seguridad->Acceso('TICKETS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      $id = $this->request->getGet('id');
-      $departamento = $this->model_configuracion->get_departamento($id);
-      if ($departamento) {
-        $data['departamento'] = $departamento;
-        return view('ajustes/tickets/modal_edit_departamento', $data);
-      } else {
-        echo "El departamento seleccionado no exite.";
-      }
-    }
-  }
-  public function delete_departamento()
-  {
-    if ($this->seguridad->Acceso('TICKETS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      $id = $this->request->getPost('id');
-      $delete = $this->model_configuracion->delete_departamento($id);
-      if ($delete) {
-        $txt_log = "Departamento eliminado ID: " . $id;
-        $insert_log = $this->model_log->insert_log(000000, "ajustes(tickets)", $txt_log, $_SESSION['id_usuario8291']);
-      }
-      echo $delete ? 1 : 2;
-    }
-  }
-  public function save_edit_departamento()
-  {
-    if ($this->seguridad->Acceso('TICKETS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      $id = $this->request->getPost('id');
-      $dp = $this->request->getPost('tk[dp]');
-      $dsp = $this->request->getPost('tk[dsp]');
-      $asuntos = $this->request->getPost('tk[asuntos]');
-      $maildp = $this->request->getPost('tk[maildp]');
-      $color = $this->request->getPost('tk[color]');
-      $portal = $this->request->getPost('tk[portal]');
-      $data = [
-        'dp' => $dp,
-        'dsp' => $dsp,
-        'maildp' => $maildp,
-        'color' => $color,
-        'portal' => $portal,
-        'asuntos' => $asuntos
-      ];
-      $update = $this->model_configuracion->update_departamento($id, $data);
-      if ($update) {
-        $txt_log = "Departamento editado ID: " . $id;
-        $insert_log = $this->model_log->insert_log(000000, "ajustes(tickets)", $txt_log, $_SESSION['id_usuario8291']);
-      }
-      echo $update ? 1 : 2;
-    }
-  }
-  public function nuevo_departamento()
-  {
-    if ($this->seguridad->Acceso('TICKETS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      return view('ajustes/tickets/modal_nuevo_departamento');
-    }
-  }
-  public function save_nuevo_departamento()
-  {
-    if ($this->seguridad->Acceso('TICKETS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      $dp = $this->request->getPost('tk[dp]');
-      $dsp = $this->request->getPost('tk[dsp]');
-      $maildp = $this->request->getPost('tk[maildp]');
-      $color = $this->request->getPost('tk[color]');
-      $portal = $this->request->getPost('tk[portal]');
-      $data = [
-        'dp' => $dp,
-        'dsp' => $dsp,
-        'maildp' => $maildp,
-        'color' => $color,
-        'portal' => $portal
-      ];
-      $insert = $this->model_configuracion->insert_new_departamento($data);
-      if ($insert) {
-        $txt_log = "Nuevo departamento creado ($dp) ID: " . $insert;
-        $insert_log = $this->model_log->insert_log(000000, "ajustes(tickets)", $txt_log, $_SESSION['id_usuario8291']);
-      }
-      echo $insert ? 1 : 2;
-    }
-  }
-  public function cambios_masivos()
-  {
-    if ($this->seguridad->Acceso('CAMBIOS_MASIVOS', 'LECTURA', $_SESSION['id_usuario8291'])) {
-      $servers = $this->model_selectores->get_all_nodos();
-      $planes = $this->model_selectores->get_planes();
-      if ($planes and $servers) {
-        $data['servers'] = $servers;
-        $data['planes'] = $planes;
-        return view('ajustes/cambios_masivos/cambios_masivos', $data);
-      } else {
-        echo "Error al cargar los planes o servidores.";
-      }
-    }
-  }
-  public function save_cambios_masivos()
-  {
-    if ($this->seguridad->Acceso('CAMBIOS_MASIVOS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      $nodo = $this->request->getPost('nodo');
-      $perfil = $this->request->getPost('perfil');
-      $diapago = $this->request->getPost('diapago');
-      $tipopago = $this->request->getPost('config[tipopago]');
-      $dia_pago = $this->request->getPost('config[diapago]');
-      $diafactura = $this->request->getPost('config[diafactura]');
-      $impuesto = $this->request->getPost('config[impuesto]');
-      $corteautomatico = $this->request->getPost('config[corteautomatico]');
-      $meses = $this->request->getPost('config[meses]');
-      $limit_velocidad = $this->request->getPost('config[limit_velocidad]');
-      $mora = $this->request->getPost('config[mora]');
-      $reconexion = $this->request->getPost('config[reconexion]');
-      $impuestos1 = $this->request->getPost('impuestos[1]');
-      $impuestos2 = $this->request->getPost('impuestos[2]');
-      $impuestos3 = $this->request->getPost('impuestos[3]');
-      $tipoaviso = $this->request->getPost('config[tipoaviso]');
-      $avisopantalla = $this->request->getPost('config[avisopantalla]');
-      $tiporecordatorio = $this->request->getPost('config[tiporecordatorio]');
-      $avisosms = $this->request->getPost('config[avisosms]');
-      $avisosms2 = $this->request->getPost('config[avisosms2]');
-      $avisosms3 = $this->request->getPost('config[avisosms3]');
-      $impuestos = "i:1;s:" . strlen($impuestos1) . ":\"" . $impuestos1 . "\";";
-      $impuestos .= "i:2;s:" . strlen($impuestos2) . ":\"" . $impuestos2 . "\";";
-      $impuestos .= "i:3;s:" . strlen($impuestos3) . ":\"" . $impuestos3 . "\";";
-      $otros_impuestos = "a3{" . $impuestos . "}";
-      $ids_cliente = $this->model_configuracion->consulta_cambios_masivos_idcliente($nodo, $perfil, $diapago);
-      if (count($ids_cliente) >= 0) {
-        $data = array();
-        foreach ($ids_cliente as $value) {
-          $data[] = [
-            'cliente' => $value->idcliente,
-            'mora' => $mora,
-            'reconexion' => $reconexion,
-            'impuesto' => $impuesto,
-            'diapago' => $dia_pago,
-            'tipopago' => $tipopago,
-            'tipoaviso' => $tipoaviso,
-            'meses' => $meses,
-            'diafactura' => $diafactura,
-            'avisopantalla' => $avisopantalla,
-            'corteautomatico' => $corteautomatico,
-            'avisosms' => $avisosms,
-            'avisosms2' => $avisosms2,
-            'avisosms3' => $avisosms3,
-            'tiporecordatorio' => $tiporecordatorio,
-            'limit_velocidad' => $limit_velocidad,
-            'otros_impuestos' => $otros_impuestos,
-          ];
-        }
-        $update = $this->model_configuracion->update_batch_avisouser($data, 'cliente');
-        if ($update) {
-          $txt_nodo = $nodo == 0 ? "cualquiera" : $nodo;
-          $txt_perfil = $perfil == 0 ? "cualquiera" : $perfil;
-          $txt_diapago = $diapago == 0 ? "cualquiera" : $diapago;
-          $txt_log = "Se realizo un cambio masivo de la configuracion de los clientes con los sig parametros (nodo:$txt_nodo, perfil: $txt_perfil, dia de pago: $txt_diapago)";
-          $insert_log = $this->model_log->insert_log(000000, "ajustes(cambios masivos)", $txt_log, $_SESSION['id_usuario8291']);
-        }
-        echo $update ? 1 : 2;
-      } else {
-        echo 3;
-      }
-    }
-  }
-  public function consulta_cambios_masivos()
-  {
-    if ($this->seguridad->Acceso('CAMBIOS_MASIVOS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      $nodo = $this->request->getPost('nodo');
-      $perfil = $this->request->getPost('perfil');
-      $dia = $this->request->getPost('dia');
-      $consulta = $this->model_configuracion->consulta_cambios_masivos($nodo, $perfil, $dia);
-      if ($consulta) {
-        $data['clientes'] = $consulta->clientes;
-      } else {
-        $data['clientes'] = 0;
-      }
-      return json_encode($data);
-    }
-  }
-  public function zonas()
-  {
-    if ($this->seguridad->Acceso('ZONAS', 'LECTURA', $_SESSION['id_usuario8291'])) {
-      return view('ajustes/zonas/zonas');
-    }
-  }
-  public function get_zonas_json()
-  {
-    if ($this->seguridad->Acceso('ZONAS', 'LECTURA', $_SESSION['id_usuario8291'])) {
-      $zonas = $this->model_configuracion->get_zonas();
-      if ($zonas) {
-        foreach ($zonas as $value) {
-          $id = $value->id;
-          $activos = $value->activos;
-          $suspendidos = $value->suspendidos;
-          $total = $activos + $suspendidos;
-          $value->activos = "<span class=\"badge label-success\">$activos</span>";
-          $value->suspendidos = "<span class=\"badge label-danger\">$suspendidos</span>";
-          $value->tool = "
-          <a data-toggle=\"tooltip\" title=\"\" class=\"btn btn-default btn-icon btn-sm\" onclick=\"delete_zona('$id','$total')\" data-original-title=\"Eliminar\">
-            <i class=\"far fa-trash-alt\" aria-hidden=\"true\"></i>
-          </a>
-          <a data-toggle=\"tooltip\" title=\"Editar\" class=\"btn btn-default btn-icon btn-sm\" onclick=\"getmodal('ajustes/modal_edit_zona?id=$id','Editar Zona','sm');\">
-            <i class=\"far fa-edit\"></i>
-          </a>";
-        }
-        $data['data'] = $zonas;
-      } else {
-        $data['data'] = array();
-      }
-      return json_encode($data);
-    }
-  }
-  public function delete_zona()
-  {
-    if ($this->seguridad->Acceso('ZONAS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      $id = $this->request->getPost('id');
-      $delete = $this->model_configuracion->delete_zona($id);
-      if ($delete) {
-        $txt_log = "Zona eliminada ID: " . $id;
-        $insert_log = $this->model_log->insert_log(000000, "ajustes(zonas)", $txt_log, $_SESSION['id_usuario8291']);
-      }
-      echo $delete ? 1 : 2;
-    }
-  }
-  public function save_new_zona()
-  {
-    if ($this->seguridad->Acceso('ZONAS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      $zona = $this->request->getPost('zona');
-      $data = [
-        "zona" => $zona
-      ];
-      $insert = $this->model_configuracion->insert_new_zona($data);
-      if ($insert) {
-        $txt_log = "Zona insertada ($zona) ID: " . $insert;
-        $insert_log = $this->model_log->insert_log(000000, "ajustes(zonas)", $txt_log, $_SESSION['id_usuario8291']);
-      }
-      echo $insert ? 1 : 2;
-    }
-  }
-  public function modal_new_zona()
-  {
-    if ($this->seguridad->Acceso('ZONAS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      return view('ajustes/zonas/modal_new_zona');
-    }
-  }
-  public function modal_edit_zona()
-  {
-    if ($this->seguridad->Acceso('ZONAS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      $id = $this->request->getGet('id');
-      $zona = $this->model_configuracion->get_zona($id);
-      if ($zona) {
-        $data['zona'] = $zona;
-        return view('ajustes/zonas/modal_edit_zona', $data);
-      } else {
-        echo "No se encontro la zona seleccionada.";
-      }
-    }
-  }
-  public function save_edit_zona()
-  {
-    if ($this->seguridad->Acceso('ZONAS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      $id = $this->request->getPost('id');
-      $zona = $this->request->getPost('zona');
-      $data = [
-        'zona' => $zona
-      ];
-      $update = $this->model_configuracion->update_zona($id, $data);
-      if ($update) {
-        $txt_log = "Zona editada ID: " . $id;
-        $insert_log = $this->model_log->insert_log(000000, "ajustes(zonas)", $txt_log, $_SESSION['id_usuario8291']);
-      }
-      echo $update ? 1 : 2;
-    }
-  }
   public function save_sms()
   {
     if ($this->seguridad->Acceso('SMS', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
@@ -1202,7 +790,6 @@ class Ajustes extends BaseController
     if ($permiso) {
       $delete_sucursal=$this->model_configuracion->delete_sucursal($id);
       if ($delete_sucursal) {
-        $this->model_configuracion->delete_relacion_sucursal_nodo($id);
         $txt_log = "Sucursal eliminada ID: $id";
         $insert_log = $this->model_log->insert_log(000000, "sucursal", $txt_log, $_SESSION['id_usuario8291']);
       }

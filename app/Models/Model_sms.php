@@ -16,8 +16,7 @@ var $db1;
     $builder = $this->db1->table('smsmensajes s');
     $builder->select('s.*,u.nombre,su.sucursal,su.color_su');
     $builder->join("usuarios2 u","u.id=s.user",'left');
-    $builder->join("tblservicios t","t.idcliente=u.id",'left');
-    $builder->join("sucursal su","su.id=t.sucursal",'left');
+    $builder->join("sucursal su","su.id=u.sucursal",'left'); // F2-0a2: sucursal del cliente, no del servicio ISP
     $builder->where($permiso_sucursal);
     $builder->where('s.enviado BETWEEN ' . $this->db1->escape($inicio) . ' AND ' . $this->db1->escape($final));
     $builder->orderBy('s.id', "DESC");
@@ -32,8 +31,7 @@ var $db1;
     $builder = $this->db1->table('smsmensajes s');
     $builder->select('s.sms_id,s.id,s.user');
     $builder->join("usuarios2 u","u.id=s.user",'left');
-    $builder->join("tblservicios t","t.idcliente=u.id",'left');
-    $builder->join("sucursal su","su.id=t.sucursal",'left');
+    $builder->join("sucursal su","su.id=u.sucursal",'left'); // F2-0a2: sucursal del cliente, no del servicio ISP
     $builder->where($permiso_sucursal);
     $builder->where('stado', 'en espera');
     $builder->where('s.enviado BETWEEN ' . $this->db1->escape($inicio) . ' AND ' . $this->db1->escape($final));
@@ -113,20 +111,9 @@ var $db1;
         $name_id=explode("_",$name_id);
         $name=$name_id[0];
         $id=$name_id[1];
-        if ($name=="SERVER") {
-            $tabla="tblservicios t";
-            $condicion="t.idcliente=u.id";
-            $columna="t.nodo";
-        }
-        if ($name=="EMISOR") {
-            $tabla="tblservicios t";
-            $condicion="t.idcliente=u.id";
-            $columna="t.emisor";
-        }
+        // F2-0a2: se quitaron los grupos por router (SERVER) y emisor (EMISOR); solo queda "todos".
         $builder = $this->db1->table('usuarios2 u');
         $builder->select('u.id,u.nombre,u.movil');
-        $id!='all'?$builder->join($tabla,$condicion,'left'):null;
-        $id!='all'?$builder->where($columna,$id):null;
         $estado!='0'?$builder->where('u.estado',$estado):null;
         $builder->orderBy('id ASC');
         $query = $builder->get();

@@ -191,11 +191,7 @@ class Sms extends BaseController
     if ($this->seguridad->Acceso('SMS_ENVIADOS', 'LECTURA', $_SESSION['id_usuario8291'])) {
       $where_permiso_sucursal_select = $this->permiso_sucursal->get_permiso_sucursal_select($_SESSION['sucursales']);
       $sucursales = $this->model_selectores->get_all_sucursales_by_user($where_permiso_sucursal_select);
-      $servers = $this->model_selectores->get_all_nodos_sms();
-      $emisores = $this->model_selectores->get_all_emisores_sms();
       $data['sucursales'] = $sucursales ? $sucursales : array();
-      $data['servers'] = $servers ? $servers : array();
-      $data['emisores'] = $emisores ? $emisores : array();
       return view('sms/utils/modal_new_sms', $data);
     }
   }

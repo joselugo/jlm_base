@@ -1,6 +1,6 @@
 <ol class="breadcrumb pull-right">
-        <li class="breadcrumb-item"><a href="/herramientas">Inicio</a></li>
-        <li class="breadcrumb-item"><a href="/herramientas/#ajustes">Ajustes</a></li>
+        <li class="breadcrumb-item"><a href="<?= base_url() ?>">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="#ajustes">Ajustes</a></li>
         <li class="breadcrumb-item active">Log</li>
 </ol>
 

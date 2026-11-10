@@ -22,33 +22,8 @@
           <label>Seleccionar Grupo</label>
           <select class="form-control slcorreo" id="grupo" name="grupo" style="width:100%" data-placeholder="Seleccionar grupo">
             <option></option>
-
-            <optgroup label="ROUTER">
-              <option value="server_all">Cualquier Router</option>
-              <?= $servers; ?>
-            </optgroup>
-
-            <optgroup label="EMISOR">
-              <?= $emisores; ?>
-
-            </optgroup>
-
-            <optgroup label="UBICACIONES">
-
-            </optgroup>
-
-            <optgroup label="FACTURAS NO PAGADAS">
-
-            </optgroup>
-
-            <optgroup label="RED IPV4">
-
-            </optgroup>
-
-            <optgroup label="PLANES INTERNET">
-
-            </optgroup>
-
+            <!-- F2-0a2: se quitaron los grupos por router, emisor, red IPv4 y planes de internet (ISP). -->
+            <option value="todos_all">Todos los clientes</option>
           </select>
         </div>
         <hr>
