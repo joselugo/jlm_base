@@ -19,14 +19,6 @@
       </div>
 
 
-      <div class="form-group" style="margin-right: 15px">
-        <label class="p-r-5"> Router </label>
-        <select class="form-control filtrofactura sl2 select2-hidden-accessible" name="txt-router" id="txt-router" style="min-width:100px;" onchange="filterfc();" data-select2-id="txt-router" tabindex="-1" aria-hidden="true">
-          <option value="cualquiera" data-select2-id="2">Cualquiera</option>
-          <?= $nodos ?>
-        </select>
-      </div>
-
       <div class="form-group">
         <label class="p-r-5"> Estado </label>
         <select class="form-control filtrofactura sl2 select2-hidden-accessible" name="txt-estado" id="txt-estado" style="min-width:120px;" onchange="filterfc();" data-select2-id="txt-estado" tabindex="-1" aria-hidden="true">
@@ -832,7 +824,7 @@
   }
 
   function filterfc() {
-    facturas.ajax.url("finanzas/get_facturas?action=lista&state=" + $('#txt-estado').val() + "&from=" + $('#txt-desde').val() + "&to=" + $('#txt-hasta').val() + "&nodo=" + $('#txt-router').val()).load();
+    facturas.ajax.url("finanzas/get_facturas?action=lista&state=" + $('#txt-estado').val() + "&from=" + $('#txt-desde').val() + "&to=" + $('#txt-hasta').val()).load();
     //facturas.columns.adjust().responsive.recalc();
   }
 
@@ -876,7 +868,7 @@
 
 
   facturas = $('#facturas-cliente').DataTable({
-    "ajax": "finanzas/get_facturas?action=lista&state=" + $('#txt-estado').val() + "&from=" + $('#txt-desde').val() + "&to=" + $('#txt-hasta').val() + "&nodo=" + $('#txt-router').val(),
+    "ajax": "finanzas/get_facturas?action=lista&state=" + $('#txt-estado').val() + "&from=" + $('#txt-desde').val() + "&to=" + $('#txt-hasta').val(),
     "deferRender": true,
     'processing': true,
     'language': {
@@ -1180,7 +1172,7 @@
     todayHighlight: true,
     autoclose: true
   }).on('changeDate', function(ev) {
-    facturas.ajax.url("finanzas/get_facturas?action=lista&state=" + $('#txt-estado').val() + "&from=" + $('#txt-desde').val() + "&to=" + $('#txt-hasta').val() + "&nodo=" + $('#txt-router').val()).load();
+    facturas.ajax.url("finanzas/get_facturas?action=lista&state=" + $('#txt-estado').val() + "&from=" + $('#txt-desde').val() + "&to=" + $('#txt-hasta').val()).load();
     //facturas.columns.adjust().responsive.recalc();
   });
 

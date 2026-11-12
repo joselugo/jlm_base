@@ -1,7 +1,6 @@
 <ul class="nav nav-tabs nav-ajax">
   <li class="nav-items"><a href="#default-tab-1" data-toggle="tab" class="nav-link active show"><span class="d-sm-block d-none"><i class="far fa-credit-card"></i> Registrar pago</span><span class="d-sm-none"><i class="far fa-credit-card"></i> Registrar</span></a></li>
   <li class="nav-items"><a href="#default-tab-2" data-toggle="tab" data-url="finanzas/agregar_pago_listapagos" class="nav-link"><span class="d-sm-block d-none"><i class="fas fa-shopping-cart"></i> Pagos registrados <small>(hoy)</small></span><span class="d-sm-none"><i class="fas fa-shopping-cart"></i> Pagos</span></a></li>
-  <li class="nav-items "><a href="#default-tab-3" data-toggle="tab" data-url="finanzas/agregar_pago_listapromesa" class="nav-link"><span class="d-sm-block d-none"><i class="far fa-calendar-plus"></i> Promesas de pago <small>(activos)</small></span><span class="d-sm-none"><i class="far fa-calendar-plus"></i> Promesas de pago</span></a></li>
 </ul>
 <div class="tab-content">
   <div class="tab-pane active show" id="default-tab-1">
@@ -27,8 +26,6 @@
   </div>
 
   <div class="tab-pane fade" id="default-tab-2">
-  </div>
-  <div class="tab-pane fade" id="default-tab-3">
   </div>
 </div>
 
@@ -319,7 +316,6 @@
             </div>
             <div class="widget-list-content">
             <h4 class="widget-list-title">${item.nombre}<small style="font-size:9px">(ID.000807 - DOC ${item.cedula})</small></h4>
-            <small>${item.nodo}</small>
             </div>
             </a>`
           )

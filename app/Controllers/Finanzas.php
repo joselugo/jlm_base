@@ -42,10 +42,8 @@ class Finanzas extends BaseController
     $permiso= $this->seguridad->Acceso('FACTURAS', 'LECTURA', $_SESSION['id_usuario8291']);
     $permiso2 = $this->seguridad->Acceso_void('REGISTRAR_PAGO', 'ELIMINAR', $_SESSION['id_usuario8291']);
     if ($permiso) {
-      $nodos = $this->model_selectores->get_all_nodos();
       $pasarelas = $this->model_selectores->get_all_pasarelas();
       $data['pasarelas'] = $pasarelas;
-      $data['nodos'] = $nodos;
       $data['permiso'] = $permiso;
       $data['permiso2'] = $permiso2?1:2;
       $data['desde'] = date('d/m/Y', strtotime("first day of this month"));
@@ -217,12 +215,11 @@ class Finanzas extends BaseController
       $state = $this->request->getGet('state');
       $from = $this->request->getGet('from');
       $to = $this->request->getGet('to');
-      $nodo = $this->request->getGet('nodo');
       $action = $this->request->getGet('action');
       $to = $this->fecha_simple($to);
       $from = $this->fecha_simple($from);
       //transformar a fecha
-      $all_items = $this->finanzas->get_lista_facturas($from, $to, $nodo, $state, $permiso_sucursal);
+      $all_items = $this->finanzas->get_lista_facturas($from, $to, $state, $permiso_sucursal);
       foreach ($all_items as $item) $item->tool = $acceso;
       $data['data'] = $all_items;
       echo json_encode($data);
@@ -346,19 +343,14 @@ class Finanzas extends BaseController
         if ($all_items) {
           foreach ($all_items as $item) {
             if ($item->idalmacen != 0) {
-              $data_tmp = [
-                "state" => "pendiente",
-                "nfactura" => 0
+              // F2-0a3: ya no se intenta regresar el producto a tmpfactura (factura recurrente ISP);
+              // siempre vuelve a almacén, como ya pasaba con las facturas no ISP.
+              $items_almacen = true;
+              $data_almacen[] = [
+                "id" => $item->idalmacen,
+                "estado" => "disponible",
+                "userid" => 0
               ];
-              $result_tmp = $this->finanzas->update_tmp($item->idfactura, $item->idalmacen, $data_tmp);
-              if (!$result_tmp) {
-                $items_almacen = true;
-                $data_almacen[] = [
-                  "id" => $item->idalmacen,
-                  "estado" => "disponible",
-                  "userid" => 0
-                ];
-              }
             }
           }
           $items_almacen ? $this->model_facturacion->update_batch_almacen($data_almacen, 'id') : null;
@@ -437,19 +429,14 @@ class Finanzas extends BaseController
         if ($all_items) {
           foreach ($all_items as $item) {
             if ($item->idalmacen != 0) {
-              $data_tmp = [
-                "state" => "pendiente",
-                "nfactura" => 0
+              // F2-0a3: ya no se intenta regresar el producto a tmpfactura (factura recurrente ISP);
+              // siempre vuelve a almacén, como ya pasaba con las facturas no ISP.
+              $items_almacen = true;
+              $data_almacen[] = [
+                "id" => $item->idalmacen,
+                "estado" => "disponible",
+                "userid" => 0
               ];
-              $result_tmp = $this->finanzas->update_tmp($item->idfactura, $item->idalmacen, $data_tmp);
-              if (!$result_tmp) {
-                $items_almacen = true;
-                $data_almacen[] = [
-                  "id" => $item->idalmacen,
-                  "estado" => "disponible",
-                  "userid" => 0
-                ];
-              }
             }
           }
           $items_almacen ? $this->model_facturacion->update_batch_almacen($data_almacen, 'id') : null;
@@ -478,10 +465,6 @@ class Finanzas extends BaseController
         $descripcion_pago = $this->request->getPost('operacion[descripcion_pagos]');
         if (!$descripcion_pago) {
           $descripcion_pago = "";
-        }
-        $promesa_pago = $this->finanzas->get_promesas_cliente($idcliente);
-        if ($promesa_pago) {
-          $this->finanzas->delete_promesa($idcliente);
         }
         $forma_pago = $this->request->getPost('operacion[forma_pagoss]');
         $total_factura = $this->finanzas->consulta_de_total_factura($idfactura);
@@ -595,19 +578,13 @@ class Finanzas extends BaseController
           }
           if (!$existencia) {
             if ($exis->idalmacen <> 0) {
-              $data_tmp = [
-                "state" => "pendiente",
-                "nfactura" => 0
+              // F2-0a3: ya no se intenta regresar el producto a tmpfactura (factura recurrente ISP); vuelve a almacén.
+              $data_almacen = [
+                "userid" => 0,
+                "fecha_salida" => "0000-00-00",
+                "estado" => "disponible"
               ];
-              $result_update_tmp = $this->finanzas->update_tmp($exis->idfactura, $exis->idalmacen, $data_tmp);
-              if (!$result_update_tmp) {
-                $data_almacen = [
-                  "userid" => 0,
-                  "fecha_salida" => "0000-00-00",
-                  "estado" => "disponible"
-                ];
-                $this->almacen->update_producto($exis->idalmacen, $data_almacen);
-              }
+              $this->almacen->update_producto($exis->idalmacen, $data_almacen);
             }
             //cambiar a disponibles
             $result_eliminar_item = $this->finanzas->eliminar_items_factura($exis->id);
@@ -709,14 +686,11 @@ class Finanzas extends BaseController
     $permiso_sucursal = $this->permiso_sucursal->get_permiso_sucursal($_SESSION['sucursales']);
     $acceso = $this->seguridad->Acceso('REGISTRAR_PAGO', 'LECTURA', $_SESSION['id_usuario8291']);
     if ($acceso) {
-      $permiso_sucursa_nodo = $this->permiso_sucursal->get_permiso_sucursal_nodo($_SESSION['sucursales']);
       $options_pasarelas = $this->model_selectores->get_all_pasarelas();
-   //   $nodos = $this->model_selectores->get_all_nodos_by_usuario($permiso_sucursa_nodo);
       $options_operadores = $this->model_selectores->get_all_operadores();
       $data['fecha_hoy'] = date("d/m/Y");
       $data['options_pasarelas'] = $options_pasarelas;
       $data['options_operadores'] = $options_operadores;
-     // $data['options_nodos'] = $nodos;
       return view('finanzas/utils/nav_pagos_registrados_hoy', $data);
     }
   }
@@ -731,7 +705,6 @@ class Finanzas extends BaseController
       foreach ($all_items as $item) {
         $data['nombre'] = $item->nombre;
         $data['cedula'] = $item->cedula;
-        $data['nodo'] = $item->nodo;
         $data['id'] = $item->id;
         $datos[] = $data;
       }
@@ -764,7 +737,6 @@ class Finanzas extends BaseController
         $all_items = $this->finanzas->get_all_facturas_cliente($idcliente, $permiso_sucursal);
         $saldos = $this->finanzas->get_all_saldos_cliente($idcliente);
         $select_pasarelas = $this->model_selectores->get_all_pasarelas();
-        $promesa_pago = $this->finanzas->get_promesas_cliente($idcliente);
         $data_cliente = $this->model_facturacion->get_data_cliente($idcliente);
         // El día de pago mensual (tblavisouser) era del servicio de internet; ya no se lee ni se guarda.
         $data['diapago'] = 0;
@@ -793,7 +765,6 @@ class Finanzas extends BaseController
           $data['idcliente'] = $data_cliente->idcliente;
           $data['nombre'] = $data_cliente->nombre;
           $data['estado'] = $data_cliente->estado;
-          $data['promesa_pago'] = $promesa_pago ? $promesa_pago[0]->id : "";
 
           echo view('finanzas/utils/nav_addpago', $data);
         } else {
@@ -805,7 +776,6 @@ class Finanzas extends BaseController
         $radio_css_inline = $this->request->getPost('radio_css_inline');
         //$p_cliente = $this->request->getPost('p-cliente');
         $tipopago = $this->request->getPost('tipopago');
-        $validpromesa = $this->request->getPost('validpromesa');
         $idcliente = $this->request->getPost('id-cliente');
         $idfactura = $this->request->getPost('p-facturas');
         $comision = $this->request->getPost('p-comision');
@@ -833,11 +803,8 @@ class Finanzas extends BaseController
             return json_encode($data);
           }
         }
-        $promesa_pago = $this->finanzas->get_promesas_cliente($idcliente);
         $nuevo_saldo = $total_factura->total - $cobrado;
-        if ($promesa_pago) {
-          $this->finanzas->delete_promesa($idcliente);
-        }
+        // F2-0a3: se retiraron las promesas de pago (tipopago 3, tabla credito, concepto ISP).
         if ($tipopago <= 2) {
           if ($nuevo_saldo != 0) {
             $data_saldo = [
@@ -900,26 +867,6 @@ class Finanzas extends BaseController
             return json_encode($data['estado'] = "error");
           }
         }
-        if ($tipopago == 3) {
-          $data_promesa = [
-            'idcliente' => $idcliente,
-            'idfactura' => $idfactura,
-            'fechaingreso' => date('Y-m-d'),
-            'fecha_limite' => $this->fecha_simple($fecha_limite),
-            'operador' => $_SESSION['id_usuario8291'],
-            'descripcion' => $descripcion,
-            'estado' => "",
-          ];
-          $result_promesa = $this->finanzas->new_promesa($data_promesa);
-          if ($result_promesa) {
-            // Antes la promesa de pago reactivaba el servicio en MikroTik y ponía al cliente en ACTIVO.
-            $data = [];
-            $data['estado'] = "OK";
-            return  json_encode($data);
-          } else {
-            return json_encode($data['estado'] = "error");
-          }
-        }
       }
     }
   }
@@ -934,13 +881,12 @@ class Finanzas extends BaseController
       }
       if ($action == "lista") {
         $permiso_sucursal = $this->permiso_sucursal->get_permiso_sucursal($_SESSION['sucursales']);
-        $nodo = $this->request->getGet('nodo');
         $pasarela = $this->request->getGet('forma_pago');
         $operador = $this->request->getGet('operador');
         $desde = $this->request->getGet('desde');
         $hasta = $this->request->getGet('hasta');
         $fecha_actual = date("Y-m-d");
-        $all_items = $this->finanzas->get_operaciones_registradas_hoy($fecha_actual, $nodo, $operador, $pasarela, $permiso_sucursal);
+        $all_items = $this->finanzas->get_operaciones_registradas_hoy($fecha_actual, $operador, $pasarela, $permiso_sucursal);
         foreach ($all_items as $key => $item) {
           $tool = "
           <td class=\" text-center\">
@@ -1048,14 +994,10 @@ class Finanzas extends BaseController
           if ($origen) $idfactura = $this->formatos->id_prueba_factura();
           $nombre_formato = "finanzas_recibopos_pdf";
           $html_recibo = $this->formatos->get_formato_recibopos();
-          $max_fechapago = $this->finanzas->get_max_fecha_pago($all_items[0]->idcliente);
-          $nuevafecha = strtotime('+1 month', strtotime($max_fechapago[0]->vencimiento));
           $alloperaciones = $this->finanzas->get_operaciones($idfactura);
-          $nuevafecha = date('y-m-d', $nuevafecha);
-          $mes = date("m", strtotime($nuevafecha));
-          $anio = date("y", strtotime($nuevafecha));
-          $max_fechapago[0]->diapago = $max_fechapago[0]->diapago + 1;
-          $nuevafecha = $anio . "-" . $mes . "-" . $max_fechapago[0]->diapago;
+          // F2-0a3: {corte} era la próxima fecha de corte del servicio ISP (tblavisouser.diapago); se imprime vacío.
+          // TODO F6: recibos de eventos (próxima parcialidad del plan de pagos).
+          $nuevafecha = "";
           if ($html_recibo[0]->posicion == "") {
             $posicion = "-P";
           }
@@ -1259,7 +1201,6 @@ class Finanzas extends BaseController
       $action = $this->request->getGet('action');
       if ($action == "transacciones") {
         $permiso_sucursal = $this->permiso_sucursal->get_permiso_sucursal($_SESSION['sucursales']);
-        $nodo = $this->request->getPost('nodo');
         $pasarela = $this->request->getPost('forma_pago');
         $operador = $this->request->getPost('operador');
         $desde = $this->request->getPost('desde');
@@ -1275,7 +1216,7 @@ class Finanzas extends BaseController
         ];
         $mpdf = new \Mpdf\Mpdf($config);
         $nombre_formato = "reporte_diario_pdf";
-        $all_items = $this->finanzas->get_operaciones_registradas_hoy_reporte($fecha_actual, $nodo, $operador, $pasarela, $permiso_sucursal);
+        $all_items = $this->finanzas->get_operaciones_registradas_hoy_reporte($fecha_actual, $operador, $pasarela, $permiso_sucursal);
         if ($all_items) {
           $pasarelas = $this->finanzas->get_pasarelas_data($fecha_actual);
 
@@ -1295,16 +1236,6 @@ class Finanzas extends BaseController
           echo 'No hay operaciones';
         }
       }
-    }
-  }
-  public function agregar_pago_listapromesa()
-  {
-    $permiso_sucursal = $this->permiso_sucursal->get_permiso_sucursal($_SESSION['sucursales']);
-    $acceso = $this->seguridad->Acceso('REGISTRAR_PAGO', 'LECTURA', $_SESSION['id_usuario8291']);
-    if ($acceso) {
-      $data['permiso'] = $acceso;
-      $data['promesas'] = $this->finanzas->get_all_promesas($permiso_sucursal);
-      return view('finanzas/utils/nav_promesas', $data);
     }
   }
 
@@ -1356,7 +1287,6 @@ class Finanzas extends BaseController
       $data['primer_dia'] = date('d/m/Y', strtotime("first day of this month"));;
       $data['ultimo_dia'] = date('d/m/Y');
       $data['pasarelas'] = $this->model_selectores->get_all_pasarelas();
-      $data['nodos'] = $this->model_selectores->get_all_nodos();
       $data['operadores'] = $this->model_selectores->get_all_operadores();
       return view('finanzas/transacciones', $data);
     }
@@ -1366,7 +1296,6 @@ class Finanzas extends BaseController
     $permiso = $this->seguridad->Acceso('TRANSACCIONES', 'LECTURA', $_SESSION['id_usuario8291']);
     if ($permiso) {
       $where = $this->permiso_sucursal->get_permiso_sucursal($_SESSION['sucursales']);
-      $nodo = $this->request->getGet('nodo');
       $forma_pago = $this->request->getGet('forma_pago');
       $operador = $this->request->getGet('operador');
       $desde = $this->request->getGet('desde');
@@ -1379,7 +1308,7 @@ class Finanzas extends BaseController
       $hora_hasta = $this->request->getGet('hora_hasta');
       $hasta = $hasta . " " . $hora_hasta;
       $hasta = date('Y-m-d H:i:s', strtotime($hasta));
-      $transacciones = $this->finanzas->get_transacciones($desde, $hasta, $nodo, $operador, $forma_pago, $where);
+      $transacciones = $this->finanzas->get_transacciones($desde, $hasta, $operador, $forma_pago, $where);
       if ($transacciones) {
         foreach ($transacciones as $transaccion) {
           $eliminar = "";
@@ -1414,7 +1343,6 @@ class Finanzas extends BaseController
   {
     if ($this->seguridad->Acceso('TRANSACCIONES', 'LECTURA', $_SESSION['id_usuario8291'])) {
       $permiso_sucursal = $this->permiso_sucursal->get_permiso_sucursal($_SESSION['sucursales']);
-      $nodo = $this->request->getPost('nodo');
       $pasarela = $this->request->getPost('forma_pago');
       $operador = $this->request->getPost('operador');
       $desde = $this->request->getPost('start');
@@ -1441,7 +1369,7 @@ class Finanzas extends BaseController
       ];
       $mpdf = new \Mpdf\Mpdf($config);
       $nombre_formato = "reporte_pdf";
-      $all_items = $this->finanzas->get_operaciones_registradas_reporte($desde, $hasta, $nodo, $operador, $pasarela, $permiso_sucursal);
+      $all_items = $this->finanzas->get_operaciones_registradas_reporte($desde, $hasta, $operador, $pasarela, $permiso_sucursal);
       if ($all_items) {
         $pasarelas = $this->finanzas->get_pasarelas_data($fecha_actual);
         foreach ($pasarelas as $pasarela) {

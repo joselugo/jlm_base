@@ -16,7 +16,8 @@ class Model_finanzas extends Model
   }
 
   //----------------------Facturacion ------------------------------
-  function get_lista_facturas($from, $to, $nodo, $state, $where)
+  // F2-0a3: sin JOIN a tblservicios ni filtro por nodo (ISP).
+  function get_lista_facturas($from, $to, $state, $where)
   {
     $builder = $this->db1->table('facturas f');
     $builder->select('f.idcliente,f.id idfactura,u.nombre nombre,u.cedula,f.legal,f.emitido,f.vencimiento,f.pago pagado,f.total,f.iva_igv impuesto,f.sub_total subtotal,f.cobrado,f.oxxo_referencia oxxo,s.monto saldo,f.forma,f.estado');
@@ -24,32 +25,9 @@ class Model_finanzas extends Model
     $builder->where('f.vencimiento BETWEEN ' . $this->db1->escape($from) . ' AND ' . $this->db1->escape($to));
     $builder->join('saldos s', 'f.id=s.idorigen', 'left');
     $builder->join('usuarios2 u', 'u.id=f.idcliente', 'left');
-    $builder->join('tblservicios t', 'u.id=t.idcliente', 'left');
-    if ($nodo != "cualquiera") {
-      $builder->where('t.nodo', $nodo);
-    }
     $builder->where($where);
     $builder->orderBy('f.id', 'ASC');
     $builder->groupBy('f.id');
-    $query = $builder->get();
-    return $query ? $query->getResult() : false;
-  }
-  function get_lista_facturas2($from, $to, $nodo, $state)
-  {
-    $builder = $this->db1->table('facturas f');
-    $builder->select('f.id,o.id idoperacion,f.idclaiente,u.nombre,u.cedula,f.legal,f.emitido,f.vencimiento,f.pago pagado,f.total,f.iva_igv impuesto,f.sub_total subtotal,f.cobrado,f.oxxo_referencia oxxo,s.monto saldo,f.forma,f.estado');
-    if ($state != "cualquiera") $builder->where('f.estado', $state);
-    $builder->where('f.vencimiento BETWEEN ' . $this->db1->escape($from) . ' AND ' . $this->db1->escape($to));
-    $builder->join('usuarios2 u', 'u.id=f.idcliente', 'left');
-    $builder->join('saldos s', 'f.id=s.idorigen', 'left');
-    $builder->join('operaciones o', 'o.nfactura=f.id', 'left');
-
-    if ($nodo != "cualquiera") {
-      $builder->join('tblservicios t', 'u.id=t.idcliente');
-      $builder->where('t.nodo', $nodo);
-    }
-    $builder->orderBy('f.id', 'ASC');
-    $sql = $builder->getCompiledSelect();
     $query = $builder->get();
     return $query ? $query->getResult() : false;
   }
@@ -291,10 +269,8 @@ class Model_finanzas extends Model
   {
 
     $builder = $this->db1->table('usuarios2 u');
-    $builder->select('u.*,se.nodo');
+    $builder->select('u.*');
     $builder->like('nombre', "%" . $data . "%");
-    $builder->join('tblservicios t', 'u.id=t.idcliente', 'left');
-    $builder->join('server se', 't.nodo=se.id', 'left');
     $builder->where('u.estado<>', 'RETIRADO');
     $builder->where($where);
     $builder->groupBy('u.id');
@@ -336,15 +312,13 @@ class Model_finanzas extends Model
     $query = $builder->get();
     return $query ? $query->getRow() : false;
   }
-  public function get_operaciones_registradas_hoy($fecha, $nodo, $operador, $pasarela, $where)
+  public function get_operaciones_registradas_hoy($fecha, $operador, $pasarela, $where)
   {
     $builder = $this->db1->table('operaciones o');
     $builder->select('o.id id,u.nombre,f.id nfactura,f.legal,o.forma_pago,o.fecha_pago,o.meses,l.nombre operador,o.descripcion,o.comision,,o.cobrado,o.transaccion,');
     $builder->join('facturas f', 'f.id=o.nfactura', 'left');
     $builder->join('usuarios2 u', 'u.id=o.idcliente', 'left');
     $builder->join('login l', 'l.id=o.operador', 'left');
-    $builder->join('tblservicios t', 't.idcliente = u.id', 'left');
-    if ($nodo != 0) $builder->where('t.nodo', $nodo);
     if ($operador != 0) $builder->where('o.operador', $operador);
     if ($pasarela != "0") $builder->where('o.forma_pago', $pasarela);
     $builder->where('fecha_pago>=', $fecha);
@@ -362,59 +336,21 @@ class Model_finanzas extends Model
     $query = $builder->get();
     return $query ? $query->getResult() : false;
   }
-  public function get_operaciones_registradas_hoy_reporte($fecha, $nodo, $operador, $pasarela, $where)
+  public function get_operaciones_registradas_hoy_reporte($fecha, $operador, $pasarela, $where)
   {
     $builder = $this->db1->table('operaciones o');
-    $builder->select('sv.nodo,s.monto,p.plan,u.cedula,o.descripcion,o.id id,u.nombre,f.id nfactura,f.legal,o.forma_pago,o.fecha_pago,o.meses,l.nombre operador,o.descripcion,o.comision,,o.cobrado,o.transaccion,');
+    $builder->select('s.monto,u.cedula,o.descripcion,o.id id,u.nombre,f.id nfactura,f.legal,o.forma_pago,o.fecha_pago,o.meses,l.nombre operador,o.descripcion,o.comision,,o.cobrado,o.transaccion,');
     $builder->join('facturas f', 'f.id=o.nfactura', 'left');
     $builder->join('usuarios2 u', 'u.id=o.idcliente', 'left');
     $builder->join('login l', 'l.id=o.operador', 'left');
-    $builder->join('tblservicios t', 't.idcliente = u.id', 'left');
-    $builder->join('perfiles p', 'p.id=t.idperfil', 'left');
     $builder->join('saldos s', 's.idorigen=f.id', 'left');
-    $builder->join('server sv', 'sv.id=t.nodo', 'left');
     $builder->where('fecha_pago>=', $fecha);
-    if ($nodo != 0) $builder->where('t.nodo', $nodo);
     if ($operador != 0) $builder->where('o.operador', $operador);
     if ($pasarela != "0") $builder->where('o.forma_pago', $pasarela);
     $builder->where($where);
     $builder->orderBy('o.fecha_pago ASC');
     $query = $builder->get();
     return $query ? $query->getResult() : false;
-  }
-  public function get_promesas_cliente($id)
-  {
-    $builder = $this->db1->table('credito');
-    $builder->select('*');
-    $builder->where('idcliente', $id);
-    $builder->orderBy('id ASC');
-    $query = $builder->get();
-    return $query ? $query->getResult() : false;
-  }
-  public function new_promesa($data)
-  {
-    $builder = $this->db1->table('credito');
-    $builder->insert($data);
-    $result = $this->db1->affectedRows();
-    return $result ? true : false;
-  }
-  public function get_all_promesas($where)
-  {
-    $builder = $this->db1->table('credito c');
-    $builder->select('l.nombre operador_nombre,c.*,u.nombre cliente');
-    $builder->join('usuarios2 u', 'u.id=c.idcliente');
-    $builder->join('login l', 'l.id=c.operador');
-    $builder->join('tblservicios t', 't.idcliente=c.idcliente');
-    $builder->where($where);
-    $builder->orderBy('id ASC');
-    $query = $builder->get();
-    return $query ? $query->getResult() : false;
-  }
-  public function delete_promesa($idcliente)
-  {
-    $builder = $this->db1->table('credito');
-    $builder->where('idcliente', $idcliente);
-    return $builder->delete() ? true : false;
   }
   public function get_saldo_factura($id)
   {
@@ -532,10 +468,10 @@ class Model_finanzas extends Model
   public function get_id_operacion($id)
   {
     $builder = $this->db1->table('facturas f');
-    $builder->select('f.idcliente,o.id idoperacion,u.nombre,t.impuesto');
+    // F2-0a3: el impuesto se lee de la factura (antes de tblavisouser, configuración ISP del cliente).
+    $builder->select('f.idcliente,o.id idoperacion,u.nombre,f.impuesto');
     $builder->join('operaciones o', 'o.nfactura=f.id', 'left');
     $builder->join('usuarios2 u', 'u.id=f.idcliente', 'left');
-    $builder->join('tblavisouser t', 't.cliente=u.id', 'left');
     $builder->where('f.id', $id);
     $builder->limit(1);
     $query = $builder->get();
@@ -614,7 +550,6 @@ class Model_finanzas extends Model
         (SELECT COUNT(id) as operaciones,SUM(comision) AS comision,SUM(cobrado) as cobrado , 						MONTHNAME(fecha_pago) as mes from(
     SELECT  DISTINCT o.id,o.cobrado,o.comision,o.fecha_pago
             FROM `operaciones` `o`
-            LEFT JOIN tblservicios t on t.idcliente=o.idcliente
             WHERE year(o.fecha_pago) = ' . $anio . $tsucursal .
         '
 			) as tabla
@@ -641,7 +576,6 @@ class Model_finanzas extends Model
         (SELECT COUNT(id) as operaciones,SUM(comision) AS comision,SUM(cobrado) as cobrado , 						MONTHNAME(fecha_pago) as mes from(
     SELECT  DISTINCT o.id,o.cobrado,o.comision,o.fecha_pago
             FROM `operaciones` `o`
-            LEFT JOIN tblservicios t on t.idcliente=o.idcliente
             WHERE year(o.fecha_pago) = ' . $anio . $tsucursal . '
 			) as tabla
             GROUP BY `mes`
@@ -652,7 +586,7 @@ class Model_finanzas extends Model
     return $query ? $query->getResult() : false;
   }
 
-  public function get_transacciones($desde, $hasta, $nodo, $operador, $forma_pago, $where)
+  public function get_transacciones($desde, $hasta, $operador, $forma_pago, $where)
   {
 
     $builder = $this->db1->table('operaciones o');
@@ -660,10 +594,6 @@ class Model_finanzas extends Model
     $builder->join('facturas f', 'f.id=o.nfactura', 'left');
     $builder->join('usuarios2 u', 'u.id=o.idcliente', 'left');
     $builder->join('login l', 'l.id=o.operador', 'left');
-    $builder->join('tblservicios t', 't.idcliente = u.id', 'left');
-    if ($nodo <> 0) {
-      $builder->where('t.nodo', $nodo);
-    }
     if ($forma_pago != "todos") {
       $builder->where('o.forma_pago', $forma_pago);
     }
@@ -678,18 +608,14 @@ class Model_finanzas extends Model
     $query = $builder->get();
     return $query ? $query->getResult() : false;
   }
-  public function get_operaciones_registradas_reporte($desde, $hasta, $nodo, $operador, $pasarela, $where)
+  public function get_operaciones_registradas_reporte($desde, $hasta, $operador, $pasarela, $where)
   {
     $builder = $this->db1->table('operaciones o');
-    $builder->select('sv.nodo,if(s.estado="pagado" or s.monto<0,null,s.monto) monto,p.plan,u.cedula,o.descripcion,o.id id,u.nombre,f.id nfactura,f.legal,o.forma_pago,o.fecha_pago,o.meses,l.nombre operador,o.descripcion,o.comision,,o.cobrado,o.transaccion,');
+    $builder->select('if(s.estado="pagado" or s.monto<0,null,s.monto) monto,u.cedula,o.descripcion,o.id id,u.nombre,f.id nfactura,f.legal,o.forma_pago,o.fecha_pago,o.meses,l.nombre operador,o.descripcion,o.comision,,o.cobrado,o.transaccion,');
     $builder->join('facturas f', 'f.id=o.nfactura', 'left');
     $builder->join('usuarios2 u', 'u.id=o.idcliente', 'left');
     $builder->join('login l', 'l.id=o.operador', 'left');
-    $builder->join('tblservicios t', 't.idcliente = u.id', 'left');
-    $builder->join('perfiles p', 'p.id=t.idperfil', 'left');
     $builder->join('saldos s', 's.idorigen=f.id', 'left');
-    $builder->join('server sv', 'sv.id=t.nodo', 'left');
-    if ($nodo != 0) $builder->where('t.nodo', $nodo);
     if ($operador != 0) $builder->where('o.operador', $operador);
     if ($pasarela != "todos") $builder->where('o.forma_pago', $pasarela);
     $builder->where('fecha_pago>=', $desde);
@@ -699,16 +625,6 @@ class Model_finanzas extends Model
     $builder->groupBy('o.id');
     $query = $builder->get();
     return $query ? $query->getResult() : false;
-  }
-  public function update_tmp($idfactura, $productoid, $data)
-  {
-    $builder = $this->db1->table('tmpfactura');
-    $builder->where('nfactura', $idfactura);
-    $builder->where('productoid', $productoid);
-    $builder->where('state', 'facturado');
-    $builder->update($data);
-    $result = $this->db1->affectedRows();
-    return $result > 0 ? true : false;
   }
   public function consulta_de_total_factura_o_saldo(string $id, int $tipo)
   {

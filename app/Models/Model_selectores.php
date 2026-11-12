@@ -88,23 +88,6 @@ class Model_selectores extends Model
         }
     }
 
-    function get_all_nodos()
-    {
-        $builder = $this->db1->table('server');
-        $builder->select('*');
-        $builder->orderBy('id', 'ASC');
-        $query = $builder->get();
-        if ($query != false) {
-            $row = $query->getResult();
-            $option = "";
-            foreach ($row as $items) {
-                $option .= "<option value='" . $items->id . "'>" . $items->nodo . "</option>";
-            }
-            return $option;
-        } else {
-            return false;
-        }
-    }
 
     function get_all_lideres()
     {

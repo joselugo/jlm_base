@@ -168,7 +168,7 @@
     configtable('#list-pago-cliente-hoy', 'Transacciones');
 
     transaccioneshoy = $('#list-pago-cliente-hoy').DataTable({
-      "ajax": "finanzas/transacciones?action=lista&nodo=" + $('#nodo').val() + '&forma_pago=' + $('#forma_pago').val() + '&operador=' + $('#operador').val() + '&desde=' + $('#desde').val() + '&hasta=' + $('#hasta').val(),
+      "ajax": "finanzas/transacciones?action=lista&forma_pago=' + $('#forma_pago').val() + '&operador=' + $('#operador').val() + '&desde=' + $('#desde').val() + '&hasta=' + $('#hasta').val(),
       "deferRender": true,
       "idDataTables": "40",
       //"bAutoWidth": true,
@@ -277,6 +277,6 @@
   }
 
   function updateoperaciones() {
-    transaccioneshoy.ajax.url("finanzas/transacciones?action=lista&nodo=" + $('#nodo').val() + '&forma_pago=' + $('#forma_pago').val() + '&operador=' + $('#operador').val() + '&desde=' + $('#desde').val() + '&hasta=' + $('#hasta').val()).load()
+    transaccioneshoy.ajax.url("finanzas/transacciones?action=lista&forma_pago=' + $('#forma_pago').val() + '&operador=' + $('#operador').val() + '&desde=' + $('#desde').val() + '&hasta=' + $('#hasta').val()).load()
   }
 </script>

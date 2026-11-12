@@ -1,4 +1,3 @@
-<input name="validpromesa" type="hidden" value="<?= $promesa_pago; ?>">
 <input name="id-cliente" type="hidden" value="<?= $idcliente; ?>">
 <div class="panel panel-inverse">
   <div class="panel-heading">
@@ -74,18 +73,7 @@
             <select name="tipopago" class="sl2p2 form-control input-sm" name="p-tipopago" style="width:100%">
               <option value="1">Registrar pago y Activar</option>
               <option value="2">Solo registrar pago</option>
-              <option value="3">Promesa de pago</option>
             </select>
-          </div>
-        </div>
-
-        <div class="col-sm-6 col-12 promesa float-left" style="display: none;">
-          <div class="form-group input-group-sm has-success">
-            <label>Fecha Límite de pago</label>
-            <div class="input-group">
-              <div class="input-group-addon"> <i class="far fa-calendar"></i></div>
-              <input type="text" name="fechalimite" class="form-control input-sm" value="09/08/2020" readonly>
-            </div>
           </div>
         </div>
 
@@ -223,12 +211,6 @@
     });
 
 
-    $('input[name="fechalimite"]').datepicker({
-      startDate: '05/08/2020',
-      endDate: '24/08/2020',
-      autoclose: true,
-      language: "es",
-    });
 
 
     var nlegal = "44601";
@@ -237,33 +219,14 @@
 
     $('.sl2p,.sl2p2').select2();
 
+    // F2-0a3: sin promesas de pago (tipopago 3); al cambiar el tipo se muestra siempre el formulario de cobro.
     $('select[name="tipopago"]').change(function() {
-      if ($(this).val() == "3") {
-
-        if ($('input[name="validpromesa"]').val()) {
-          alerta('error', 'El cliente ya cuenta con una promesa de pago activo y no se puede agregar otra promesa de pago hasta cumplir o eliminar dicha promesa de pago.');
-          $('select[name="tipopago"] option[value="1"]').prop('selected', true);
-          return false;
-        }
-
-        $('.promesa').show();
-        $('.dvtransaccion').hide();
-        $('.totalpagar,.xnlegal,.dpago').hide();
-        $('.proximodia').hide();
-        $('.impafip').hide();
-        $("#cssRadio5").prop("checked", true);
-
-      } else {
-        $('.promesa').hide();
-        $('.dvtransaccion').show();
-        $('.totalpagar,.xnlegal,.dpago').show();
-        $('.proximodia').show();
-        $('.impafip').show();
-        $("#cssRadio5").prop("checked", false);
-        $("#cssRadio1").prop("checked", true);
-      }
-
-
+      $('.dvtransaccion').show();
+      $('.totalpagar,.xnlegal,.dpago').show();
+      $('.proximodia').show();
+      $('.impafip').show();
+      $("#cssRadio5").prop("checked", false);
+      $("#cssRadio1").prop("checked", true);
     })
 
     $('input[name="p-total"]').change(function() {
@@ -323,7 +286,6 @@
         $(".impfactura").hide();
         $('input[name="p-total"]').prop('readonly', true);
         $(".btnviewfc").hide();
-        $('.promesa').hide();
         $('.tipopago').hide();
         $('.proximodia').hide();
 

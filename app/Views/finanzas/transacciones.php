@@ -216,14 +216,13 @@
     $('[data-load-printer]').popover('dispose');
   }
 
-  var transacciones, sloperador, slnodo, cobrado2 = 0,
+  var transacciones, sloperador, cobrado2 = 0,
     neto2 = 0,
     comision2 = 0;
 
   function loadSettingsop() {
     $('#forma_pago option[value="' + localStorage.op_forma + '"]').prop('selected', true);
     $('#operador option[value="' + localStorage.op_operador + '"]').prop('selected', true);
-    $('#nodo option[value="' + localStorage.op_router + '"]').prop('selected', true);
     $('#desde').val(localStorage.op_desde);
     $('#hasta').val(localStorage.op_hasta);
   }
@@ -233,7 +232,6 @@
     localStorage.op_operador = $('#operador').val();
     localStorage.op_desde = $('#desde').val();
     localStorage.op_hasta = $('#hasta').val();
-    localStorage.op_router = $('#nodo').val();
   }
 
   function reset_operaciones() {
@@ -241,7 +239,6 @@
     $('#forma_pago option[value=""]').prop('selected', true);
     $('#desde').val('01/09/2020');
     $('#hasta').val('30/09/2020');
-    slnodo.val("0").trigger("change");
     sloperador.val("0").trigger("change");
     $('.sl2').select2('destroy');
   }
@@ -261,7 +258,7 @@
     })
 
     $('#hora_desde,#hora_hasta').on("dp.change", function(e) {
-      transacciones.ajax.url("finanzas/get_transacciones_json?nodo=" + $('#nodo').val() + '&forma_pago=' + $('#forma_pago').val() + '&operador=' + $('#operador').val() + '&desde=' + $('#desde').val() + '&hasta=' + $('#hasta').val() + '&hora_desde=' + $('#hora_desde').val() + '&hora_hasta=' + $('#hora_hasta').val()).load();
+      transacciones.ajax.url("finanzas/get_transacciones_json?forma_pago=' + $('#forma_pago').val() + '&operador=' + $('#operador').val() + '&desde=' + $('#desde').val() + '&hasta=' + $('#hasta').val() + '&hora_desde=' + $('#hora_desde').val() + '&hora_hasta=' + $('#hora_hasta').val()).load();
     });
 
 
@@ -295,7 +292,7 @@
 
 
     transacciones = $('#list-pago-cliente').DataTable({
-      "ajax": "finanzas/get_transacciones_json?nodo=" + $('#nodo').val() + '&forma_pago=' + $('#forma_pago').val() + '&operador=' + $('#operador').val() + '&desde=' + $('#desde').val() + '&hasta=' + $('#hasta').val() + '&hora_desde=' + $('#hora_desde').val() + '&hora_hasta=' + $('#hora_hasta').val(),
+      "ajax": "finanzas/get_transacciones_json?forma_pago=' + $('#forma_pago').val() + '&operador=' + $('#operador').val() + '&desde=' + $('#desde').val() + '&hasta=' + $('#hasta').val() + '&hora_desde=' + $('#hora_desde').val() + '&hora_hasta=' + $('#hora_hasta').val(),
 
 
       "deferRender": true,
@@ -434,7 +431,7 @@
 
     //--------> Filtro 
     $(".filtroop").change(function() {
-      transacciones.ajax.url("finanzas/get_transacciones_json?nodo=" + $('#nodo').val() + '&forma_pago=' + $('#forma_pago').val() + '&operador=' + $('#operador').val() + '&desde=' + $('#desde').val() + '&hasta=' + $('#hasta').val() + '&hora_desde=' + $('#hora_desde').val() + '&hora_hasta=' + $('#hora_hasta').val()).load();
+      transacciones.ajax.url("finanzas/get_transacciones_json?forma_pago=' + $('#forma_pago').val() + '&operador=' + $('#operador').val() + '&desde=' + $('#desde').val() + '&hasta=' + $('#hasta').val() + '&hora_desde=' + $('#hora_desde').val() + '&hora_hasta=' + $('#hora_hasta').val()).load();
       $($.fn.dataTable.tables(true)).DataTable().columns.adjust().responsive.recalc();
       saveSettingsop();
     });
@@ -446,7 +443,7 @@
       todayHighlight: true,
       autoclose: true
     }).on('changeDate', function(ev) {
-      transacciones.ajax.url("finanzas/get_transacciones_json?nodo=" + $('#nodo').val() + '&forma_pago=' + $('#forma_pago').val() + '&operador=' + $('#operador').val() + '&desde=' + $('#desde').val() + '&hasta=' + $('#hasta').val() + '&hora_desde=' + $('#hora_desde').val() + '&hora_hasta=' + $('#hora_hasta').val()).load();
+      transacciones.ajax.url("finanzas/get_transacciones_json?forma_pago=' + $('#forma_pago').val() + '&operador=' + $('#operador').val() + '&desde=' + $('#desde').val() + '&hasta=' + $('#hasta').val() + '&hora_desde=' + $('#hora_desde').val() + '&hora_hasta=' + $('#hora_hasta').val()).load();
       $($.fn.dataTable.tables(true)).DataTable().columns.adjust().responsive.recalc();
       saveSettingsop();
     });

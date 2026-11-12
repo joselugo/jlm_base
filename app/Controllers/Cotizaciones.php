@@ -168,8 +168,8 @@ class Cotizaciones extends BaseController {
       
     $tipoacceso = $seguridad->verificar_permiso($_SESSION['id_usuario8291'], $seguridad->clave_permiso('LISTA_COTIZACIONES')); 
     $all_items = $this->model_cotizaciones->get_all_productos();
-    $all_planes = $this->model_cotizaciones->get_all_planes();
-    
+    // F2-0a3: ya no se listan planes de internet (perfiles) como conceptos de la cotización.
+
 
     $array_cliente=array();  
    if($all_items){   
@@ -188,22 +188,6 @@ class Cotizaciones extends BaseController {
       }
     } 
 
-      if($all_planes){   
-      foreach ($all_planes as $items) {
-     
-        $array_item=array(
-        "id"=>$items->id,
-        "producto"=>substr($items->plan,0,50),
-        "descripcion"=>substr("Servicio de internet, velocidad - subida/descarga: ". $items->velocidad,0,65),
-        "costo"=>$items->costo,
-        "unidad"=>"servicio",
-        "tipo"=>"plan",   
-        "tipoacceso"=>$tipoacceso
-          ); 
-        array_push($array_cliente, $array_item);
-      }
-     }    
-
      echo '{"data":'. json_encode($array_cliente).'}';
     }
     else (new Class_seguridad())->login_back();
@@ -219,8 +203,9 @@ class Cotizaciones extends BaseController {
               $tipo=$this->request->getPost('tipo');
 
          
-              if($tipo=="producto"){ $listaCarrito = $this->model_cotizaciones->get_all_productos_by_id($id_producto);}
-              else{ $listaCarrito = $this->model_cotizaciones->get_all_planes_by_id($id_producto);}
+              // F2-0a3: solo productos; los planes de internet (tipo "plan", perfiles ISP) se retiraron.
+              if($tipo!="producto"){ return; }
+              $listaCarrito = $this->model_cotizaciones->get_all_productos_by_id($id_producto);
            //   $listaCarrito = $this->model_cotizaciones->get_all_productos_by_id($id_producto);
            //   $listaCarrito = $this->model_cotizaciones->get_all_servicios_by_id($id_producto);
 
@@ -243,25 +228,11 @@ class Cotizaciones extends BaseController {
                           $nuevoProducto['unitario'] = $items->costo;
                           $nuevoProducto['cantidad'] = 1;
                           $nuevoProducto['unidad'] = $items->medida;
-                          $nuevoProducto['subtotal'] = $items->costo; 
-                       
+                          $nuevoProducto['subtotal'] = $items->costo;
+
                          }
 
                         }
-                        else {
-                           foreach ($listaCarrito as $items) {
-                          
-                          $nuevoProducto['id'] = $contador;
-                          $nuevoProducto['idproducto'] = $items->id;
-                          $nuevoProducto['producto'] = $items->plan;
-                          $nuevoProducto['descripcion'] = "Servicio de internet de banda ancha, velocidad - subida/descarga: ".$items->velocidad;
-                          $nuevoProducto['unitario'] = $items->costo;
-                          $nuevoProducto['cantidad'] = 1;
-                          $nuevoProducto['unidad'] = "servicio";
-                          $nuevoProducto['subtotal'] = $items->costo; 
-                           
-                         }
-                      }
                          
                              
                               array_push($_SESSION['carrito'.$_SESSION['id_usuario8291']], $nuevoProducto);
@@ -284,25 +255,11 @@ class Cotizaciones extends BaseController {
                           $nuevoProducto['unitario'] = $items->costo;
                           $nuevoProducto['cantidad'] = 1;
                           $nuevoProducto['unidad'] = $items->medida;
-                          $nuevoProducto['subtotal'] = $items->costo; 
-                           
+                          $nuevoProducto['subtotal'] = $items->costo;
+
                          }
 
                         }
-                        else {
-                           foreach ($listaCarrito as $items) {
-                          
-                          $nuevoProducto['id'] = $contador;
-                          $nuevoProducto['idproducto'] = $items->id;
-                          $nuevoProducto['producto'] = $items->plan;
-                          $nuevoProducto['descripcion'] = "Servicio de internet de banda ancha, velocidad - subida/descarga: ".$items->velocidad;
-                          $nuevoProducto['unitario'] = $items->costo;
-                          $nuevoProducto['cantidad'] = 1;
-                          $nuevoProducto['unidad'] = "servicio";
-                          $nuevoProducto['subtotal'] = $items->costo; 
-                           
-                         }
-                      }
                          
                              
                          array_push($_SESSION['carrito'.$_SESSION['id_usuario8291']], $nuevoProducto);
@@ -844,7 +801,9 @@ class Cotizaciones extends BaseController {
               $impuesto_item=0;
 
               foreach ($cotizacion as $items) {
+              // TODO F4: R3 — cliente fijo 328 cuando la cotización no tiene cliente.
               if($items->idcliente>0) {$idcliente=$items->idcliente;}else{$idcliente=328;}
+              // TODO F4: R3 — IVA fijo de 16.
               if($items->impuesto=="SI") {$impuesto_item=16;}else{$impuesto_item=0;}
               $array=array(
               'legal'=>$num_legal,
@@ -959,6 +918,7 @@ class Cotizaciones extends BaseController {
         if (! is_dir(FCPATH . "files/cotizaciones")) {
           mkdir(FCPATH . "files/cotizaciones", 0755, true);
         }
+        // TODO F4: R3 — PDF temporal con nombre fijo (dos envíos simultáneos se pisan).
         $mpdf->Output(FCPATH . "files/cotizaciones/cotizacion.pdf","F");
         $this->send_cotizacion_to_mail($id_cotizacion);
         
@@ -1013,686 +973,37 @@ class Cotizaciones extends BaseController {
     }
 
 
-  public function get_historial_json(){
-    
-    $id_cliente=$this->request->getGet('id');  
-    $all_items = $this->model_clientes->getAll_historial($id_cliente);
-     $array_cliente=array();  
-    if($all_items){   
-   
-      foreach ($all_items as $items) {
-        $array_item=array(
-        "id"=>$items->id,
-        "descripcion"=>$items->descripcion,
-        "fecha"=>$this->fechaCastellano($items->fecha)." a las ".date_format(date_create($items->fecha), 'H:i:s a')
-          ); 
-        array_push($array_cliente, $array_item);
-      }
-    }  echo '{"data":'. json_encode($array_cliente).'}';
- }
-
-   public function get_email_json(){
-    
-    $id_cliente=$this->request->getGet('id');  
-    $all_items = $this->model_clientes->getAll_email($id_cliente);
-     $array_cliente=array();  $asunto="";$estado="";
-    if($all_items){   
-   
-      foreach ($all_items as $items) {
-        if($items->adjunto!=""){$asunto="<span class='fa fa-paperclip'>&nbsp</span>".$items->asunto;} else{ $asunto=$items->asunto;}
-        if($items->estado==0) {$estado='<span class="label label-danger">No enviado</span>'; } 
-        if($items->estado==1) {$estado='<span class="label label-success">Enviado</span>';}
-        if($items->estado==2) {$estado='<span class="label label-warning">Enviando</span>';}
-        $array_item=array(
-        "id"=>$items->id,
-        "asunto"=>$asunto,
-        "fecha"=>$this->fechaCastellano($items->enviado)." a las ".date_format(date_create($items->enviado), 'H:i:s a'),
-         "remitente"=>$items->mailremitente,
-          "destino"=>$items->maildestino,
-           "estado"=> $estado,
-          ); 
-        array_push($array_cliente, $array_item);
-      }
-    }  echo '{"data":'. json_encode($array_cliente).'}';
- }
-
-   public function get_sms_json(){
-    
-    $id_cliente=$this->request->getGet('id');  
-    $all_items = $this->model_clientes->getAll_sms($id_cliente);
-     $array_cliente=array();  $asunto="";$estado="";
-    if($all_items){   
-   
-     foreach ($all_items as $items) {
-       if($items->estado=="no enviado") {$estado='<span class="label label-danger">No enviado</span>'; } 
-        if($items->estado=="enviado") {$estado='<span class="label label-success">Enviado</span>';}
-        if($items->estado=="enviando") {$estado='<span class="label label-warning">Enviando</span>';}
-        $array_item=array(
-        "id"=>$items->id,
-        "mensaje"=>$items->mensaje,
-        "fecha"=>$this->fechaCastellano($items->enviado)." a las ".date_format(date_create($items->enviado), 'H:i:s a'),
-         "estado"=>$estado,
-          "destino"=>$items->ndestino,
-           "fecha"=>$this->fechaCastellano($items->enviado)." a las ".date_format(date_create($items->enviado), 'H:i:s a'),
-          ); 
-        array_push($array_cliente, $array_item);
-      }
-    }  echo '{"data":'. json_encode($array_cliente).'}';
- }
-
-  public function save_data_clientes(){
-   if( isset($_SESSION['id_usuario8291']) ){
-         $seguridad = new Class_seguridad();
-         $tipoacceso = $seguridad->verificar_permiso($_SESSION['id_usuario8291'], $seguridad->clave_permiso('USUARIOS'));
-      if( $tipoacceso > 0 ){
-        $id_cliente=$this->request->getPost('id');
-        $tipo=$this->request->getPost('tipo');
-        $data_base = array(
-               'tipo' => $this->request->getPost('tipo'),
-               'nombres' => $this->request->getPost('nombres'),
-               'apellidos' => $this->request->getPost('apellidos'),
-               'domicilio_completo' => $this->request->getPost('domicilio_completo'),
-               'tipofiscal' => $this->request->getPost('tipofiscal'),
-               'razonsocial' => $this->request->getPost('razonsocial'),
-               'rfc' => $this->request->getPost('rfc'),
-               'domiciliofiscal' => $this->request->getPost('domiciliofiscal'),
-               'notasfac' => $this->request->getPost('notasfac'),
-               'cp' => $this->request->getPost('cp'),
-               'movil' => $this->request->getPost('movil'),
-               'telefono' => $this->request->getPost('telefono'),
-               'email' => $this->request->getPost('email'),
-               'nombreempresa' => $this->request->getPost('nombreempresa'),
-               'contrasenia_portal' => $this->request->getPost('contrasenia_portal'),
-               'id_sucursal' => $this->request->getPost('id_sucursal')
-            ); 
-    
-              $update = $this->model_clientes->update_data_user($id_cliente,$data_base);
-              if($update){echo 1;}else{echo 2;} 
-
-      }else echo acceso_denegado();  
-    }
-    else (new Class_seguridad())->login_back();  
-  }
-
-
-  public function update_config_client(){
-   if( isset($_SESSION['id_usuario8291']) ){
-         $seguridad = new Class_seguridad();
-         $tipoacceso = $seguridad->verificar_permiso($_SESSION['id_usuario8291'], $seguridad->clave_permiso('USUARIOS'));
-      if( $tipoacceso > 0 ){
-        $id_cliente=$this->request->getGet('id');
-        $impuesto=$this->request->getPost('conf-impuesto');
-        $tipoaviso=$this->request->getPost('conf-tipoaviso');
-
-        $data_base = array(
-               'impuesto' => $impuesto,
-               'tipoaviso' => $tipoaviso
-            ); 
-    
-              $update_config_client = $this->model_clientes->update_config_client($id_cliente,$data_base);
-              if($update_config_client){echo "success";}else{echo "error";} 
-
-      }else echo acceso_denegado();  
-    }
-    else (new Class_seguridad())->login_back();  
-  }
-
-  public function save_new_cliente(){
-   if( isset($_SESSION['id_usuario8291']) ){
-         $seguridad = new Class_seguridad();
-         $tipoacceso = $seguridad->verificar_permiso($_SESSION['id_usuario8291'], $seguridad->clave_permiso('USUARIOS'));
-      if( $tipoacceso > 0 ){
-        $tipo=$this->request->getPost('tipo');
-        $data_base = array(
-              
-               'tipo' => $this->request->getPost('tipo'),
-               'nombres' => $this->request->getPost('nombres'),
-               'apellidos' => $this->request->getPost('apellidos'),
-               'domicilio_completo' => $this->request->getPost('domicilio_completo'),
-               'tipofiscal' => $this->request->getPost('tipofiscal'),
-               'razonsocial' => $this->request->getPost('razonsocial'),
-               'rfc' => $this->request->getPost('rfc'),
-               'domiciliofiscal' => $this->request->getPost('domiciliofiscal'),
-               'notasfac' => $this->request->getPost('notasfac'),
-               'cp' => $this->request->getPost('cp'),
-               'movil' => $this->request->getPost('movil'),
-               'telefono' => $this->request->getPost('telefono'),
-               'email' => $this->request->getPost('email'),
-               'nombreempresa' => $this->request->getPost('nombreempresa'),
-               'contrasenia_portal' => $this->request->getPost('contrasenia_portal'),
-               'estatus' => 0,
-               'id_sucursal' => $this->request->getPost('id_sucursal'),
-               'fecha_creacion' => date('Y-m-d H:i:s'),
-               'ultima_visita' => date('Y-m-d H:i:s')
-            ); 
-           
-              $save = $this->model_clientes->save_new_cliente($data_base);
-
-              $row=$this->model_clientes->get_ultimo_cliente(); $id_cliente=$row->ultimo;
-
-              /////////obtengo la sucursal del cliente y luego consulto el estatus del impuesto y tipo de aviso
-              $user_data = $this->model_clientes->get_user_data($id_cliente,null);
-              $id_sucursal=$user_data->id_sucursal;
-
-              $sucursal_data = $this->model_clientes->get_sucursal_by_id_tbl($id_sucursal);
-              $impuesto=$sucursal_data->impuesto;
-              $tipoaviso=$sucursal_data->tipoaviso;
-
-              /////////aqui guardo los parametros de impuiestos,tipo aviso etc
-              $new_tblavisouser = $this->model_clientes->new_tblavisouser($id_cliente,$impuesto,$tipoaviso);
-              ////////////aqui guardoooo los parametros nuevos del cliente
-              if($save){echo 1;}else{echo 2;} 
-              
-
-      }else echo acceso_denegado();  
-    }
-    else (new Class_seguridad())->login_back();  
-  }
-
-  public function save_new_cliente_from_step(){
-   if( isset($_SESSION['id_usuario8291']) ){
-         $seguridad = new Class_seguridad();
-         $tipoacceso = $seguridad->verificar_permiso($_SESSION['id_usuario8291'], $seguridad->clave_permiso('USUARIOS'));
-      if( $tipoacceso > 0 ){
-        ////////revisamos si existe el id, si no existe lo guardamos.
-        $id_cliente=$this->request->getPost('id_cliente');
-        $checkid = $this->model_clientes->checkid($id_cliente);
-        if($checkid){
-           echo $id_cliente."&exist";
-        }
-        else{
-          $data_base = array(
-               'tipo' => $this->request->getPost('tipo'),
-               'nombres' => $this->request->getPost('nombres'),
-               'paterno' => $this->request->getPost('paterno'),
-               'materno' => $this->request->getPost('materno'),
-               'rfc' => $this->request->getPost('rfc'),
-               'domicilio_completo' => $this->request->getPost('domicilio_completo'),
-               'cp' => $this->request->getPost('cp'),
-               'movil' => $this->request->getPost('movil'),
-               'telefono' => $this->request->getPost('telefono'),
-               'email' => $this->request->getPost('correo'),
-               'estatus' => 0,
-               'contrasenia_portal' => $this->request->getPost('contrasenia_portal'),
-               'fecha_creacion' => date('Y-m-d H:i:s'),
-               'ultima_visita' => date('Y-m-d H:i:s'),
-               'id_sucursal' => $this->request->getPost('id_sucursal')
-            ); 
-             
-              $save = $this->model_clientes->save_new_cliente($data_base);
-              $row= $this->model_clientes->get_id_by_parametros($this->request->getPost('nombres'),$this->request->getPost('paterno'),$this->request->getPost('materno'),$this->request->getPost('rfc'),$this->request->getPost('domicilio_completo'),$this->request->getPost('movil'),$this->request->getPost('contrasenia_portal'));
-              $ultimo_id=$row->id;
-              
-              $id_cliente=$ultimo_id;
-
-              /////////obtengo la sucursal del cliente y luego consulto el estatus del impuesto y tipo de aviso
-              $user_data = $this->model_clientes->get_user_data($id_cliente,null);
-              $id_sucursal=$user_data->id_sucursal;
-
-              $sucursal_data = $this->model_clientes->get_sucursal_by_id_tbl($id_sucursal);
-              $impuesto=$sucursal_data->impuesto;
-              $tipoaviso=$sucursal_data->tipoaviso;
-
-              /////////aqui guardo los parametros de impuiestos,tipo aviso etc
-              $new_tblavisouser = $this->model_clientes->new_tblavisouser($id_cliente,$impuesto,$tipoaviso);
-
-              echo $ultimo_id."&not-exist";
-              
-        }
-
-      }else echo acceso_denegado();  
-    }
-    else (new Class_seguridad())->login_back();  
-  }
-
-  public function delete_cliente(){
-   if( isset($_SESSION['id_usuario8291']) ){
-         $seguridad = new Class_seguridad();
-         $tipoacceso = $seguridad->verificar_permiso($_SESSION['id_usuario8291'], $seguridad->clave_permiso('USUARIOS'));
-      if( $tipoacceso > 0 ){
-        $id_cliente=$this->request->getPost('id');      
-       $delete = $this->model_clientes->delete_cliente($id_cliente);
-       if($delete){echo 1;}else{echo 2;} $id_cliente=null;           
-        //echo $id_cliente;
-      }else echo acceso_denegado();  
-    }
-    else (new Class_seguridad())->login_back();  
-  }
-
-  public function retirar_activar(){
-   if( isset($_SESSION['id_usuario8291']) ){
-         $seguridad = new Class_seguridad();
-         $tipoacceso = $seguridad->verificar_permiso($_SESSION['id_usuario8291'], $seguridad->clave_permiso('USUARIOS'));
-      if( $tipoacceso > 0 ){
-        $id_cliente=$this->request->getPost('id');
-        $action=$this->request->getPost('action');
-        ($action=="retirado") ? $estatus=2 : $estatus=0;        
-        $retirar_activar = $this->model_clientes->retirar_activar($id_cliente,$estatus);
-       if($retirar_activar){echo 1;}else{echo 2;} $id_cliente=null;           
-        //echo $id_cliente;
-      }else echo acceso_denegado();  
-    }
-    else (new Class_seguridad())->login_back();  
-  }
-
-    public function retirar_activar_masivo(){
-   if( isset($_SESSION['id_usuario8291']) ){
-         $seguridad = new Class_seguridad();
-         $tipoacceso = $seguridad->verificar_permiso($_SESSION['id_usuario8291'], $seguridad->clave_permiso('USUARIOS'));
-      if( $tipoacceso > 0 ){
-        $id_all=$this->request->getPost('id');
-        $action=$this->request->getPost('action');
-        $bandera=false;
-        $array_id=explode(",", $id_all);
-        ($action=="retirarmasivo") ? $estatus=2 : $estatus=0;        
-       //if($retirar_activar){echo 1;}else{echo 2;} $id_cliente=null;           
-        foreach ($array_id as $items) {
-          $retirar_activar_masivo = $this->model_clientes->retirar_activar($items,$estatus);
-          ($retirar_activar_masivo) ? $bandera=true : $bandera=false;
-        }
-        if($bandera) {echo 1;} else echo 2;
-      }else echo acceso_denegado();  
-    }
-    else (new Class_seguridad())->login_back();  
-  }
-
-    public function reload_retirados()
-  {   
-    if( isset($_SESSION['id_usuario8291']) ){
-      $seguridad = new Class_seguridad();
-      $tipoacceso = $seguridad->verificar_permiso($_SESSION['id_usuario8291'], $seguridad->clave_permiso('USUARIOS'));
-      if( $tipoacceso > 0 ){
-
-            $all_items_column_name = $this->model_clientes->get_column_to_show($id_tabla_controller=1,$active=0); 
-            $array_pila_column = array();
-            $content_table_column_name="";
-          if($all_items_column_name){
-                       $content_table_column_name.='<tr><th><div class="checkbox"><label><input type="checkbox"></label></div></th>';     
-                       foreach ($all_items_column_name as $items) {
-                        ($items->visible==0) ? $content_table_column_name.="<th>".$items->nombre_view."</th>" : null;
-                        array_push($array_pila_column, $items->visible);                                
-                    }
-                      $content_table_column_name.='<th class="">Acciones</th></tr>'; 
-                 } 
-         
-             $all_items = $this->model_clientes->getAll_retirados();
-             $content_table="";
-             if($all_items){     
-                      foreach ($all_items as $items) {
-                      ($items->tipo==1) ? $domicilio="Calle:".$items->calle." #".$items->numero." x ".$items->cruzamientos." ".$items->colonia." ".$items->municipio.", ".$items->estado." ".$items->cp : $domicilio=$items->domicilio_completo;
-                      ($items->estatus==2) ? $status='<span class="label label-warning">RETIRADO</span>' : $status='<span class="label label-danger">INACTIVO</span>';
-                      ($items->tipo==0) ? $tipo='<span class="label label-default">PARTICULAR</span>' : $tipo='<span class="label label-primary">FISCAL</span>';
-                         
-                          $acciones='<a href="'.base_url().'clientes/detalleuser/'.$items->id.'" class="btn btn-xs btn-default" data-toggle="tooltip" data-placement="top" data-original-title="Editar Cliente"><span class="glyphicon glyphicon glyphicon-edit"></span></a>
-                                     <button type="button" class="btn btn-xs btn-default bt-delete css-tooltip" data-toggle="tooltip" data-placement="top" data-original-title="Eliminar Cliente" onclick="delete_cliente(\''. $items->id.'\',\''.base_url().'\');"><span class="glyphicon glyphicon-trash"></span>
-                                     <button type="button" class="btn btn-xs btn-default " data-toggle="tooltip" data-placement="top" data-original-title="Retirar Cliente" onclick="retirar_activar(\''. $items->id.'\',\'retirado\',\''.base_url().'\');"><i class="fa fa-ban" aria-hidden="true"></i></button>
-                                     <button type="button" class="weutool btn btn-xs btn-default " title="Herramientas" data-idcliente="000002"><span class="glyphicon glyphicon-wrench"></span></button>';
-
-
-                        $content_table.='<tr>';
-                        $content_table.='<td class="details-control"><div class="checkbox check"><label><input type="checkbox" value=""></label></div></td>';
-                        ($array_pila_column[0]==0) ? $content_table.="<td>".$items->id."</td>" : null;
-                        ($array_pila_column[1]==0) ? $content_table.="<td>".$tipo."</td>" : null;
-                        ($array_pila_column[2]==0) ? $content_table.="<td><a href='clientes/detalleuser/".$items->id."/'>".$items->nombres." ".$items->apellidos."</a></td>" : null;
-                        ($array_pila_column[3]==0) ? $content_table.="<td>".$items->rfc."</td>" : null;
-                        ($array_pila_column[4]==0) ? $content_table.="<td>".$domicilio."</td>" : null;
-                        ($array_pila_column[5]==0) ? $content_table.="<td>".$items->movil."</td>" : null;
-                        ($array_pila_column[6]==0) ? $content_table.="<td>".$items->telefono."</td>" : null;
-                        ($array_pila_column[7]==0) ? $content_table.="<td>".$items->email."</td>" : null;
-                        ($array_pila_column[8]==0) ? $content_table.="<td>".$status."</td>" : null;
-                        ($array_pila_column[9]==0) ? $content_table.="<td>".$items->contrasenia_portal."</td>" : null;
-                        ($array_pila_column[10]==0) ? $content_table.="<td>".date_format(date_create($items->fecha_creacion), 'd/m/Y H:i:s a')."</td>" : null;
-                        ($array_pila_column[11]==0) ? $content_table.="<td>".date_format(date_create($items->ultima_visita), 'd/m/Y H:i:s a')."</td>" : null;
-                        $content_table.="<td>".$acciones."</td>";
-                        $content_table.='</tr>';
-                                 
-                    }
-                 }  
-
-              
-        echo $content_table_column_name."Ç".$content_table;   
-        }else echo acceso_denegado();  
-    }
-    else (new Class_seguridad())->login_back();
-  }
-
-  public function notas(){
- $id_cliente=$this->request->getPost('id');
- $all_notas = $this->model_clientes->getAll_notas_by_cliente($id_cliente);
- if($all_notas){
-  foreach ($all_notas as $items) {
-    $id_nota=$items->id;
-    $fecha=$this->fechaCastellano($items->fecha);
-    $hora=date("h:i A",strtotime($items->fecha));
-    $operador=$items->nombre;
-    $asunto=$items->asunto;
-    $mensaje=$items->mensaje;
-    $adjuntos=$items->adjuntos;  
-   helper('filesystem');
-   $ruta_adjunto = "./files/notas/".$id_nota."_".$adjuntos;
-   $fileinfo = get_file_info($ruta_adjunto);
-   // get_mime_by_extension() era del helper "file" de CI3
-   $file_extension = \Config\Mimes::guessTypeFromExtension(pathinfo($ruta_adjunto, PATHINFO_EXTENSION)) ?? '';
-   $size=$this->FileSizeConvert($fileinfo['size'] ?? 0);
-    
-
-
-    echo '
-<li class="time-label trnota'.$id_nota.'"><span class="bg-red">15 de Junio del 2018</span></li>  
-<li class="trnota'.$id_nota.'">
-<i class="fa fa-envelope bg-blue"></i>
-<div class="timeline-item"><span class="time"><i class="fa fa-clock-o"></i> '.$operador.' - '.$hora.' <button type="button" class="btn btn-xs btn-default" data-toggle="tooltip" data-placement="top" data-original-title="Eliminar Archivo" onclick="delete_notas(\''.$id_nota.'\');"><span class="glyphicon glyphicon-trash"></span></button></span>
-<h3 class="timeline-header"><b>'.$asunto.'</b></h3>
-<div class="timeline-body">
-
-<p>'.$mensaje.'</p>
-</div>';
 
 
 
-    if($adjuntos!=""){
-
-echo '<div class="timeline-footer">
-<ul class="mailbox-attachments clearfix">
- <li>
-<span class="mailbox-attachment-icon has-img">';
-if($file_extension=="image/jpeg" || $file_extension=="image/jpg" || $file_extension=="image/png" || $file_extension=="image/gif"){
-
-echo '<img src="'.base_url().'files/notas/'.$id_nota.'_'.$adjuntos.'" alt="imagen">';
-echo'</span>
-<div class="mailbox-attachment-info">
-<a href="javascript:void(0)" class="mailbox-attachment-name"><i class="fa fa-camera"></i>&nbsp;'.$adjuntos.'</a>
-<span class="mailbox-attachment-size">'.$size.'
-<a href="'.base_url().'clientes/dowload_img?down='.$id_nota.'_'.$adjuntos.'" class="btn btn-default btn-xs pull-right"><i class="fa fa-cloud-download"></i></a>
-</span>
-</div>
-</li></ul>
-</div>
-</div>
-</li>';
-
-}
-else{
-
-echo '<img src="'.base_url().'files/notas/000_default_doc.png" alt="imagen">';
-echo'</span>
-<div class="mailbox-attachment-info">
-<a href="javascript:void(0)" class="mailbox-attachment-name"><i class="fa fa-file"></i>&nbsp;'.$adjuntos.'</a>
-<span class="mailbox-attachment-size">'.$size.'
-<a href="'.base_url().'clientes/dowload_img?down='.$id_nota.'_'.$adjuntos.'" class="btn btn-default btn-xs pull-right"><i class="fa fa-cloud-download"></i></a>
-</span>
-</div>
-</li></ul>
-</div>
-</div>
-</li>';
-
-}
 
 
-    }
 
-  }
 
- }
-  
-}
 
- public function documentos(){
- $id_cliente=$this->request->getPost('id');
- $all_docs = $this->model_clientes->getAll_docs_by_cliente($id_cliente);
-  $content_table="";
- if($all_docs){
-  foreach ($all_docs as $items) {
-    $id_nota=$items->id;
-    $fecha=$this->fechaCastellano($items->fecha);
-    $adjuntos=$items->adjuntos;  
-    helper('filesystem');
-    
-    $content_table.="<tr>";
-    $content_table.='<td><a href="'.base_url().'clientes/dowload_doc?filename='.$id_nota.'_'.$adjuntos.'">'.$adjuntos.'</a></td>';
-    $content_table.="<td>".$fecha."</td>";
-    $content_table.='<td style="text-align:center"><button type="button" class="btn btn-xs btn-default bt-delete css-tooltip" data-toggle="tooltip" data-placement="top" data-original-title="Eliminar Cliente"  Onclick="delete_doc(\''.$id_nota.'\');"><span class="glyphicon glyphicon-trash"></span></button></td>';
-    $content_table.="</tr>";
-  
-    }
 
-  }
 
-  echo $content_table;
 
- }
-  
-public function delete_nota(){
-   $id_nota=$this->request->getPost('id');
-   $delete = $this->model_clientes->delete_nota($id_nota);
-   if($delete){echo 1;}else{echo 2;} 
-}
 
-public function new_nota(){
-   $id_cliente=$this->request->getGet('id');
-   $adjuntos=$this->request->getPost('notadjunto');
-   $notatitulo=$this->request->getPost('notatitulo');
-   $newnota=$this->request->getPost('newnota');
-
-   $new_nota = $this->model_clientes->new_nota($id_cliente,$notatitulo,$newnota,$_FILES['notadjunto']['name'],$_SESSION['id_usuario8291'],0);
-   $ultimo_id=$this->model_clientes->get_ultima_nota(); $id_nota=$ultimo_id->ultimo;
-   
-$dir_subida = './files/notas/';
-$fichero_subido = $dir_subida.basename($id_nota."_".$_FILES['notadjunto']['name']);
-
-echo '<pre>';
-if (move_uploaded_file($_FILES['notadjunto']['tmp_name'], $fichero_subido)) {
-    echo "El fichero es válido y se subió con éxito.\n";
-} else {
-    echo $_FILES['notadjunto']['error'];
-    echo " error - verifica el codigo de error";
-}
 
   
-}
-
-public function new_doc(){
-   $id_cliente=$this->request->getGet('id');
-   $new_nota = $this->model_clientes->new_nota($id_cliente,"","",$_FILES['docadjunto']['name'],$_SESSION['id_usuario8291'],1);
-   $ultimo_id=$this->model_clientes->get_ultima_nota(); $id_nota=$ultimo_id->ultimo;
-   
-$dir_subida = './files/notas/';
-$fichero_subido = $dir_subida.basename($id_nota."_".$_FILES['docadjunto']['name']);
-
-echo '<pre>';
-if (move_uploaded_file($_FILES['docadjunto']['tmp_name'], $fichero_subido)) {
-    echo "El fichero es válido y se subió con éxito.\n";
-} else {
-    echo $_FILES['docadjunto']['error'];
-    echo " error - verifica el codigo de error";
-}
-
-  
-}
-
-public function dowload_img(){
-  $filename=$this->request->getGet('down');
-  if(is_dir("./files/notas"))
-        {
-            
-            $route = base_url("files/notas/".$filename); 
-            if(file_exists("./files/notas/".$filename))
-            {
-                header('Content-type: application/pdf'); 
-                header("Content-Disposition:attachment;filename=".$filename);
-                readfile($route);
-            }
-        }
-}
-
-public function dowload_doc(){
-  $filename=$this->request->getGet('filename');
-  if(is_dir("./files/notas"))
-        {
-            
-            $route = base_url("files/notas/".$filename); 
-            if(file_exists("./files/notas/".$filename))
-            {
-                header('Content-type: application/pdf'); 
-                header("Content-Disposition:attachment;filename=".$filename);
-                readfile($route);
-            }
-    }
-}
-
-
- public function fechaCastellano ($fecha) {
-  $fecha = substr($fecha, 0, 10);
-  $numeroDia = date('d', strtotime($fecha));
-  $dia = date('l', strtotime($fecha));
-  $mes = date('F', strtotime($fecha));
-  $anio = date('Y', strtotime($fecha));
-  $dias_ES = array("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo");
-  $dias_EN = array("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday");
-  $nombredia = str_replace($dias_EN, $dias_ES, $dia);
-$meses_ES = array("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre");
-  $meses_EN = array("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");
-  $nombreMes = str_replace($meses_EN, $meses_ES, $mes);
-  return $nombredia." ".$numeroDia." de ".$nombreMes." de ".$anio;
-}
-
-function FileSizeConvert($bytes)
-{
-    $result=null;
-    $bytes = floatval($bytes);
-        $arBytes = array(
-            0 => array(
-                "UNIT" => "TB",
-                "VALUE" => pow(1024, 4)
-            ),
-            1 => array(
-                "UNIT" => "GB",
-                "VALUE" => pow(1024, 3)
-            ),
-            2 => array(
-                "UNIT" => "MB",
-                "VALUE" => pow(1024, 2)
-            ),
-            3 => array(
-                "UNIT" => "KB",
-                "VALUE" => 1024
-            ),
-            4 => array(
-                "UNIT" => "B",
-                "VALUE" => 1
-            ),
-        );
-
-    foreach($arBytes as $arItem)
-    {
-        if($bytes >= $arItem["VALUE"])
-        {
-            $result = $bytes / $arItem["VALUE"];
-            $result = str_replace(".", "," , strval(round($result, 2)))." ".$arItem["UNIT"];
-            break;
-        }
-    }
-    return $result;
-}
-
-
-  public function mail_by_id(){
-   
-   $id_mail=$this->request->getPost('id');
-
-   $items = $this->model_clientes->get_mail_by_id($id_mail);
-   $array = array('id'=>$items->id, 'asunto'=>$items->asunto,'mailremitente'=>$items->mailremitente,'maildestino'=>$items->maildestino, 'log'=>$items->log,
-                  'cuerpo'=>$items->cuerpo,'adjunto'=>$items->adjunto);
-    echo json_encode($array);
- }  
 
 
 
-  public function get_data_mail(){
-   
-   $id=$this->request->getPost('id');
-   $items = $this->model_clientes->get_user_data($id,null);
-   $array = array('id'=>$items->id, 'email'=>$items->email,'remitente'=>$this->correo_user,'nombres'=>$items->nombres);
-    echo json_encode($array);
-  
- }
 
 
- public function new_mail(){
-   $adjunto="";
-   $id=$this->request->getPost('idmailnew');
-   $asunto=$this->request->getPost('asuntomailnew');
-   $cuerpo=$this->request->getPost('cuerpomailnew');
-   if(isset($_FILES['adjuntomailnew']['name'])){$adjunto=$_FILES['adjuntomailnew']['name'];}else{$adjunto="";}
-   $remitente=$this->request->getPost('remitentemailnew');
-   $destino=$this->request->getPost('destinomailnew');
-   $nombre_cliente=$this->request->getPost('nombremailnew');
-   if($adjunto!=""){
-
-    $dir_subida = './files/uploads/';
-    $fichero_subido = $dir_subida.basename($id."_".$_FILES['adjuntomailnew']['name']);
-    if (move_uploaded_file($_FILES['adjuntomailnew']['tmp_name'], $fichero_subido)) {
-     // echo "El fichero es válido y se subió con éxito.\n";
-      $adjunto=$id."_".$_FILES['adjuntomailnew']['name'];
-    } else {
-      echo $_FILES['adjuntomailnew']['error'];
-   }
-}
-
-   date_default_timezone_set($this->zona_horaria);
-   $new_mail = $this->model_clientes->new_mail($id,$asunto,$cuerpo,$adjunto,$remitente,$destino,$nombre_cliente);
-   $ultimo_id=$this->model_clientes->get_ultimo_correo(); $id_correo=$ultimo_id->ultimo;
-   if($new_mail){echo $id_correo;} else{echo "ERROR_MYSQL";} 
-
-   //////////////////enviamos el correo
-   //$mail_send=new Mail_send();
-   //$mail_send->send_mail_all($id_correo);
-
-  
- }
-
-  public function new_sms(){
-
-   $id_cliente=$this->request->getPost('idsms');
-   $movil=$this->request->getPost('movilsms');
-   $mensaje=$this->request->getPost('newsms');
-
-  
-
-   date_default_timezone_set($this->zona_horaria);
-   $new_sms = $this->model_clientes->new_sms($id_cliente,$movil,$mensaje);
-   $ultimo_id=$this->model_clientes->get_ultimo_sms(); $id_sms=$ultimo_id->ultimo;
-   if($new_sms){echo $id_sms;} else{echo "ERROR_MYSQL";} 
-
- }
 
 
-	public function get_column_to_dropdown(){
-     
-       $all_items_column_name = $this->model_clientes->get_column_to_show2($id_tabla_controller=1,$active=0); 
-       $array_pila_column = array();
-       $content_table_column_name="";
-	   if($all_items_column_name){  
-           $array_pila_column['row'] = $all_items_column_name;                               
-        }    
-      
-        echo json_encode($array_pila_column);
-      }
+
+
+
+
+
+
+
+
+
+
 
 }
 
-function fechaCastellano ($fecha) {
-  $fecha = substr($fecha, 0, 10);
-  $numeroDia = date('d', strtotime($fecha));
-  $dia = date('l', strtotime($fecha));
-  $mes = date('F', strtotime($fecha));
-  $anio = date('Y', strtotime($fecha));
-  $dias_ES = array("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo");
-  $dias_EN = array("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday");
-  $nombredia = str_replace($dias_EN, $dias_ES, $dia);
-$meses_ES = array("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre");
-  $meses_EN = array("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December");
-  $nombreMes = str_replace($meses_EN, $meses_ES, $mes);
-  return $nombredia." ".$numeroDia." de ".$nombreMes." de ".$anio;
-}

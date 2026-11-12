@@ -145,26 +145,8 @@ parameters:
 			path: app/Controllers/Clientes_facturacion.php
 
 		-
-			message: '#^Access to an undefined property App\\Controllers\\Cotizaciones\:\:\$model_clientes\.$#'
-			identifier: property.notFound
-			count: 35
-			path: app/Controllers/Cotizaciones.php
-
-		-
 			message: '#^Access to an undefined property App\\Controllers\\Cotizaciones\:\:\$permiso_nodo\.$#'
 			identifier: property.notFound
-			count: 1
-			path: app/Controllers/Cotizaciones.php
-
-		-
-			message: '#^Array has 2 duplicate keys with value ''fecha'' \("fecha", "fecha"\)\.$#'
-			identifier: array.duplicateKey
-			count: 1
-			path: app/Controllers/Cotizaciones.php
-
-		-
-			message: '#^Function get_file_info not found\.$#'
-			identifier: function.notFound
 			count: 1
 			path: app/Controllers/Cotizaciones.php
 
@@ -195,7 +177,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Controllers\\Finanzas\:\:\$finanzas\.$#'
 			identifier: property.notFound
-			count: 79
+			count: 68
 			path: app/Controllers/Finanzas.php
 
 		-
@@ -225,19 +207,19 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Controllers\\Finanzas\:\:\$model_selectores\.$#'
 			identifier: property.notFound
-			count: 13
+			count: 11
 			path: app/Controllers/Finanzas.php
 
 		-
 			message: '#^Access to an undefined property App\\Controllers\\Finanzas\:\:\$permiso_sucursal\.$#'
 			identifier: property.notFound
-			count: 12
+			count: 10
 			path: app/Controllers/Finanzas.php
 
 		-
 			message: '#^Access to an undefined property App\\Controllers\\Finanzas\:\:\$seguridad\.$#'
 			identifier: property.notFound
-			count: 26
+			count: 25
 			path: app/Controllers/Finanzas.php
 
 		-
@@ -363,7 +345,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\Model_finanzas\:\:\$db1\.$#'
 			identifier: property.notFound
-			count: 82
+			count: 72
 			path: app/Models/Model_finanzas.php
 
 		-
