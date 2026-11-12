@@ -260,6 +260,7 @@ trait SmokeTrait
             "DELETE FROM saldos WHERE idorigen IN (SELECT id FROM facturas WHERE idcliente IN ($cli))",
             "DELETE FROM facturas WHERE idcliente IN ($cli)",
             "DELETE FROM calendar WHERE title $p",
+            "DELETE FROM gastos WHERE descripcion $p",
             "DELETE FROM cotizaciones_items WHERE idcotizacion IN (SELECT id FROM ($cot) x)",
             "DELETE FROM cotizaciones WHERE nombres $p",
             "DELETE FROM logsistema WHERE idcliente IN ($cli) OR operador IN ($ope) OR log $p",

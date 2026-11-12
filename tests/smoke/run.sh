@@ -24,14 +24,17 @@ export MYSQL_PWD="$(envval password)"
 [ -z "$DB_NAME" ] && { echo "No se encontró database.default.database en .env"; exit 2; }
 q(){ "$D/mysql" -h "${DB_HOST:-localhost}" -P "${DB_PORT:-3306}" -u "$DB_USER" "$DB_NAME" -N -e "$1" 2>/dev/null | tr -d '\r'; }
 
-NUCLEO="logsistema loglogin login permiso login_permiso usuarios2 cotizaciones cotizaciones_items facturas operaciones saldos formatos calendar tblconfiguration sucursal productos almacen facturaitems"
+NUCLEO="logsistema loglogin login permiso login_permiso usuarios2 cotizaciones cotizaciones_items facturas operaciones saldos formatos calendar tblconfiguration sucursal productos almacen facturaitems gastos"
 EVENTOS="eventos_categorias eventos_servicios eventos_paquetes eventos_paquetes_servicios eventos_clientes_contactos eventos"
 
+# Una consulta puede devolver vacío de forma transitoria; se reintenta y, si sigue vacía, se escribe
+# "ERR" para que los campos nunca se corran (antes un CHECKSUM vacío dejó sin restaurar un AUTO_INCREMENT).
+leer(){ local v; for _ in 1 2 3; do v=$(q "$1" | awk "{print \$$2}"); [ -n "$v" ] && { echo "$v"; return; }; sleep 1; done; echo "ERR"; }
 estado(){
   for t in $NUCLEO $EVENTOS; do
-    n=$(q "SELECT COUNT(*) FROM $t")
-    c=$(q "CHECKSUM TABLE $t" | awk '{print $2}')
-    ai=$(q "SET SESSION information_schema_stats_expiry=0; SELECT IFNULL(AUTO_INCREMENT,'-') FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='$t'")
+    n=$(leer "SELECT COUNT(*) FROM $t" 1)
+    c=$(leer "CHECKSUM TABLE $t" 2)
+    ai=$(leer "SET SESSION information_schema_stats_expiry=0; SELECT IFNULL(AUTO_INCREMENT,'-') FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='$t'" 1)
     echo "$t $n $c $ai"
   done
 }
@@ -66,15 +69,20 @@ q "DELETE FROM eventos_paquetes WHERE nombre $P; DELETE FROM eventos_servicios W
    DELETE FROM facturaitems WHERE idfactura IN (SELECT id FROM facturas WHERE idcliente IN ($CLI)); DELETE FROM almacen WHERE serial_producto $P; DELETE FROM productos WHERE producto $P;
    DELETE FROM operaciones WHERE idcliente IN ($CLI);
    DELETE FROM saldos WHERE idorigen IN (SELECT id FROM facturas WHERE idcliente IN ($CLI)); DELETE FROM facturas WHERE idcliente IN ($CLI);
-   DELETE FROM calendar WHERE title $P; DELETE FROM cotizaciones_items WHERE idcotizacion IN (SELECT id FROM (SELECT id FROM cotizaciones WHERE nombres $P) x);
+   DELETE FROM calendar WHERE title $P; DELETE FROM gastos WHERE descripcion $P; DELETE FROM cotizaciones_items WHERE idcotizacion IN (SELECT id FROM (SELECT id FROM cotizaciones WHERE nombres $P) x);
    DELETE FROM cotizaciones WHERE nombres $P; DELETE FROM logsistema WHERE idcliente IN ($CLI) OR operador IN ($OPE) OR log $P;
    DELETE FROM usuarios2 WHERE nombre $P; DELETE FROM login_permiso WHERE id_usuario IN ($OPE); DELETE FROM login WHERE username $P;
    DELETE FROM sucursal WHERE sucursal $P;"
 
 # Restaurar AUTO_INCREMENT exacto (MySQL nunca lo baja de MAX(id)+1)
 while read -r t n c ai; do
-  [ "$ai" != "-" ] && q "ALTER TABLE \`$t\` AUTO_INCREMENT = $ai"
+  case "$ai" in
+    ''|-) ;;
+    ERR) echo "[ERROR] No se pudo leer el AUTO_INCREMENT previo de $t; no se restauró"; ;;
+    *) q "ALTER TABLE \`$t\` AUTO_INCREMENT = $ai" ;;
+  esac
 done < "$OUT/antes.txt"
+grep -q " ERR" "$OUT/antes.txt" && echo "[ERROR] La foto de 'antes' tiene lecturas fallidas: $(grep ' ERR' "$OUT/antes.txt" | tr '\n' ';')"
 estado > "$OUT/despues.txt"
 
 echo "== Núcleo y Eventos: tabla | filas antes→después | checksum | auto_increment =="

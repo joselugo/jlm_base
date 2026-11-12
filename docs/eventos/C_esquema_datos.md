@@ -302,9 +302,12 @@ Borrados `Herramientas`, `Herramientas_mikrotik`, `Api`, `Rutas`, `Model_trafico
 | Selector "Tipo" de `calendario/index.php:153-158` (6 opciones ISP) | F3 | Se rehace con `calendar_tipos` (tipo "Evento") |
 | `get_all_nodos_sms`, `get_all_emisores_sms`, `get_planes` | — | Borradas en a2 (sin llamadores) |
 
-### [BASE] F2-0a3-fix-groupby · Defectos previos detectados (commit aparte, antes de a4)
+### [BASE] Hecho en F2-0a3-fix-groupby (`00cec4e`) · Defectos previos ONLY_FULL_GROUP_BY
 
-No son ISP ni los causó a3: en MySQL 8 (`ONLY_FULL_GROUP_BY`) estas consultas fallan en cuanto hay datos. Se corrigen sin cambiar su resultado (N38).
+No eran ISP ni los causó a3: en MySQL 8 (`ONLY_FULL_GROUP_BY`) estas consultas fallaban en cuanto había datos. Se corrigieron con `ANY_VALUE` (opción A) sin cambiar su resultado (N38): la prueba compara contra `Model_finanzas` de `70c2788` ejecutado sin ese modo (solo en la sesión de la prueba) y da Facturas 4=4, Reporte 3=3, Estadísticas 1=1. Exactamente 6 usos de `ANY_VALUE`, todos en `Model_finanzas`.
+
+- **No determinismo preservado:** con una factura de 2 saldos, `get_lista_facturas` toma cualquier fila del grupo (igual que antes del modo). **Para F6:** si Eventos cobra en parcialidades, sumar los saldos (eso sí cambia el resultado).
+- `get_operaciones_registradas_hoy_reporte` (sin `GROUP BY`, duplica filas con varios saldos) y `get_estadisticas2` no se tocaron; el segundo va al barrido.
 
 | Pantalla | Función | Columna que falla |
 |---|---|---|
@@ -354,7 +357,10 @@ No son ISP ni los causó a3: en MySQL 8 (`ONLY_FULL_GROUP_BY`) estas consultas f
 
 ### Smoke test (`tests/smoke/`)
 
-Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems` (24 tablas). Pruebas: `SmokeBaseTest` (9), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6).
+Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (25 tablas; limpieza por `descripcion LIKE 'smoke\_%'`). Pruebas: `SmokeBaseTest` (9), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2).
+
+- `SmokeA3FixGroupbyTest` genera `writable/smoke/Model_finanzas_ref.php` desde `git show 70c2788` (versión previa al fix) y cambia `sql_mode` solo en la sesión de la prueba.
+- `run.sh` reintenta las lecturas de conteo/`CHECKSUM`/`AUTO_INCREMENT` que salgan vacías y, si siguen vacías, escribe `ERR` (no restaura a ciegas y lo reporta como error).
 
 - `SmokeA3Test` compara contra una línea base tomada antes de tocar código (`writable/smoke/a3_antes.json`, generada por una sonda temporal no versionada); si falta, la prueba se marca como omitida.
 - Arnés: limpieza de superglobales (`$_POST`, `$_GET`, `$_REQUEST`, `$_FILES`) antes de cada llamada. Sin esto, una petición heredaba el `action` de la anterior y el smoke reportaba falsos negativos. No es defecto de la app.
@@ -366,5 +372,6 @@ Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núc
 | 2026-11-09 (F1) | `logsistema`, `loglogin` | El script de limpieza del smoke de F1 borró sin `WHERE` acotado | Restaurado desde el respaldo previo a F1; el arnés solo borra por prefijo `smoke_` | Perdido `loglogin` id 7 (posterior al respaldo) |
 | 2026-11-09 (F1, corregido en F2) | `usuarios2`, `facturas`, `cotizaciones`, `calendar`, `operaciones` | El smoke de F1 usó ids fijos (999901, 999902): `usuarios2` quedó con `AUTO_INCREMENT = 999903` y las demás con contadores entre 11 y 14 estando vacías | Respaldadas (`backup_<tabla>_20261109_210024.sql`), restauración verificada, contadores a 1; el arnés no usa ids fijos y restaura el `AUTO_INCREMENT` exacto | Cerrado |
 | 2026-11-09 (F2-0a2) | `files/pdfs/.pdf` | La prueba de Carta de adeudo buscó el archivo en `public/` y no lo respaldó; quedó sobrescrito (antes 1,016 bytes del 20/10, fuera de git) | `run.sh` copia y restaura ese archivo byte por byte en cada corrida | Artefacto regenerable por la pantalla; se deja con la salida de `smoke_adeudo` |
+| 2026-11-12 (F2-0a3-fix-groupby) | `usuarios2` (`AUTO_INCREMENT`) | En la foto de "antes" de `run.sh`, `CHECKSUM TABLE usuarios2` devolvió vacío (falla transitoria); la línea quedó con un campo de menos y el `AUTO_INCREMENT` no se restauró (quedó en 3 con 0 filas) | Respaldo `backup_usuarios2_20261112_163121.sql`, contador regresado a 1 (0 filas antes y después); `run.sh` reintenta lecturas vacías y marca `ERR` en vez de correr los campos | Cerrado |
 
 Todo esto va también al README de F10 ("Incidentes y lecciones aprendidas").
