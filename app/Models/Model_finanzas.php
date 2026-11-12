@@ -20,7 +20,9 @@ class Model_finanzas extends Model
   function get_lista_facturas($from, $to, $state, $where)
   {
     $builder = $this->db1->table('facturas f');
-    $builder->select('f.idcliente,f.id idfactura,u.nombre nombre,u.cedula,f.legal,f.emitido,f.vencimiento,f.pago pagado,f.total,f.iva_igv impuesto,f.sub_total subtotal,f.cobrado,f.oxxo_referencia oxxo,s.monto saldo,f.forma,f.estado');
+    $builder->select('f.idcliente,f.id idfactura,u.nombre nombre,u.cedula,f.legal,f.emitido,f.vencimiento,f.pago pagado,f.total,f.iva_igv impuesto,f.sub_total subtotal,f.cobrado,f.oxxo_referencia oxxo,ANY_VALUE(s.monto) saldo,f.forma,f.estado');
+    // ANY_VALUE (F2-0a3-fix-groupby): válido con ONLY_FULL_GROUP_BY de MySQL 8; con varios saldos toma
+    // cualquier fila del grupo, igual que antes de ese modo.
     if ($state != "cualquiera") $builder->where('f.estado', $state);
     $builder->where('f.vencimiento BETWEEN ' . $this->db1->escape($from) . ' AND ' . $this->db1->escape($to));
     $builder->join('saldos s', 'f.id=s.idorigen', 'left');
@@ -545,7 +547,7 @@ class Model_finanzas extends Model
         FROM `gastos` `g`
         WHERE year(g.fecha) =' . $anio . $gsucursal . '
         GROUP BY `mes`
-        ORDER BY MONTH(g.fecha)) as t1
+        ORDER BY MONTH(ANY_VALUE(g.fecha))) as t1
     LEFT JOIN
         (SELECT COUNT(id) as operaciones,SUM(comision) AS comision,SUM(cobrado) as cobrado , 						MONTHNAME(fecha_pago) as mes from(
     SELECT  DISTINCT o.id,o.cobrado,o.comision,o.fecha_pago
@@ -554,7 +556,7 @@ class Model_finanzas extends Model
         '
 			) as tabla
             GROUP BY `mes`
-     	   ORDER BY MONTH(fecha_pago)) as t2
+     	   ORDER BY MONTH(ANY_VALUE(fecha_pago))) as t2
     on t1.mes=t2.mes
     UNION ALL
     SELECT * FROM (
@@ -571,7 +573,7 @@ class Model_finanzas extends Model
         FROM `gastos` `g`
         WHERE year(g.fecha) = ' . $anio . $gsucursal . '
         GROUP BY `mes`
-        ORDER BY MONTH(g.fecha)) as t1
+        ORDER BY MONTH(ANY_VALUE(g.fecha))) as t1
     RIGHT JOIN
         (SELECT COUNT(id) as operaciones,SUM(comision) AS comision,SUM(cobrado) as cobrado , 						MONTHNAME(fecha_pago) as mes from(
     SELECT  DISTINCT o.id,o.cobrado,o.comision,o.fecha_pago
@@ -579,7 +581,7 @@ class Model_finanzas extends Model
             WHERE year(o.fecha_pago) = ' . $anio . $tsucursal . '
 			) as tabla
             GROUP BY `mes`
-     	   ORDER BY MONTH(fecha_pago)) as t2
+     	   ORDER BY MONTH(ANY_VALUE(fecha_pago))) as t2
     on t1.mes=t2.mes
     WHERE  t1.mes is null'
     );
@@ -611,7 +613,8 @@ class Model_finanzas extends Model
   public function get_operaciones_registradas_reporte($desde, $hasta, $operador, $pasarela, $where)
   {
     $builder = $this->db1->table('operaciones o');
-    $builder->select('if(s.estado="pagado" or s.monto<0,null,s.monto) monto,u.cedula,o.descripcion,o.id id,u.nombre,f.id nfactura,f.legal,o.forma_pago,o.fecha_pago,o.meses,l.nombre operador,o.descripcion,o.comision,,o.cobrado,o.transaccion,');
+    // ANY_VALUE sobre la expresión completa: estado y monto salen de la misma fila de saldos (F2-0a3-fix-groupby).
+    $builder->select('ANY_VALUE(if(s.estado="pagado" or s.monto<0,null,s.monto)) monto,u.cedula,o.descripcion,o.id id,u.nombre,f.id nfactura,f.legal,o.forma_pago,o.fecha_pago,o.meses,l.nombre operador,o.descripcion,o.comision,,o.cobrado,o.transaccion,');
     $builder->join('facturas f', 'f.id=o.nfactura', 'left');
     $builder->join('usuarios2 u', 'u.id=o.idcliente', 'left');
     $builder->join('login l', 'l.id=o.operador', 'left');
