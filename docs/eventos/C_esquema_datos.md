@@ -255,15 +255,17 @@ login ─< eventos (id_responsable, creado_por), eventos_seguimientos (id_usuari
 
 ---
 
-## Pendientes por fase (actualizado tras F2-0a2, commit `2a5eb6b`)
+## Pendientes por fase (actualizado tras F2-0a3, commit `25668a7`)
 
 Estrategia vigente desde F2: **adaptar los módulos del núcleo en su lugar** (Clientes, Servicios, Calendario, Cotizaciones, Finanzas, Almacén, SMS, Formatos, Ajustes, Reportes) y borrar solo lo ISP. No se crean `Clientes_eventos` ni `Catalogo`. Orden: código primero, tablas al final (a5).
 
-### Hecho en F2-0a1 (`957e110`)
+Etiquetas: **[BASE]** = aporta a la base limpia (reutilizable por cualquier rubro); **[EVENTOS]** = específico del módulo de Eventos. Toda la limpieza F2-0a1…a5 es [BASE].
+
+### [BASE] Hecho en F2-0a1 (`957e110`)
 
 Borrados `Herramientas`, `Herramientas_mikrotik`, `Api`, `Rutas`, `Model_trafico`, crons `facturacion`/`funciones_facturacion`/`reiniciar_fallos`, `cron/ElephantIO`, Servicios Internet/Voz, claves `mikrotik*`/`cmts*` de `Integraciones`. Sin cambios en BD.
 
-### Hecho en F2-0a2 (`2a5eb6b`)
+### [BASE] Hecho en F2-0a2 (`2a5eb6b`)
 
 - **Calendario:** sin soportes, instalaciones ni tickets (10 funciones de `Model_calendario`, ramas de `resize`/`update_title`). `get_clientes_search`/`getAll_search` sin JOIN ISP y con corrección de SQLi (escape + filtro de sucursal + permiso `AGENDA` o `LISTA_RAZON_SOCIAL`).
 - **Formatos:** solo queda Carta de adeudo (caso 8). Borrados los formatos ISP (1-5, 7, 11), los de cámaras (6, 9, 10), la tabla de tickets, `get_tickets_json` y, en `Model_formatos`, `get_serie_antena`, `getAll_tickets`, `get_materiales_cliente`, `get_accesorios_cliente`, `get_cliente_install`, `get_cliente`, `get_serie_modem` y `get_servicios_cliente`.
@@ -273,33 +275,49 @@ Borrados `Herramientas`, `Herramientas_mikrotik`, `Api`, `Rutas`, `Model_trafico
 - **Librerías:** `SucursalFilter` sin tipo `servicio`; `FiltroSucursal` sin `permiteNodo`; `Class_permiso_sucursal` sin `get_permiso_sucursal_ticket`, `get_permiso_nodo` ni `get_permiso_sucursal_server`; `Model_selectores::get_planes` borrada.
 - **Hallazgos N2 cerrados:** `miperfil.php:339`, migas `/herramientas` en Ajustes, `sms.php:301` (`.mikrotikcode`), 12 mosaicos muertos.
 
+### [BASE] Hecho en F2-0a3 (`25668a7`)
+
+- **Finanzas:** sin JOIN a `tblservicios`/`server`/`perfiles`/`tblavisouser` ni parámetro `$nodo` en `get_lista_facturas`, `buscar_cliente`, `get_operaciones_registradas_hoy(_reporte)`, `get_transacciones`, `get_operaciones_registradas_reporte`, `get_estadisticas`; sin selectores Nodo/Router en Facturas, Transacciones y Pagos registrados hoy.
+- **Promesas de pago** (`tipopago` 3, tabla `credito`): 4 funciones de `Model_finanzas`, `agregar_pago_listapromesa`, `nav_promesas`, opción "Promesa" y chequeos en `addpago`/`viewuser`. `tipopago` 1 y 2 sin cambio.
+- **Recibo POS:** `{corte}` (de `tblavisouser.diapago`) se imprime vacío; `// TODO F6`.
+- **`viewuser`:** sin `update_tmp` (`tmpfactura`); al anular/eliminar/editar factura el producto siempre vuelve a almacén.
+- **`get_id_operacion`:** impuesto desde `facturas.impuesto` (antes `tblavisouser`).
+- **Cotizaciones:** sin planes de internet en el carrito; borrado el submódulo muerto de clientes (24 métodos que usaban `$this->model_clientes` sin inicializar, 31 funciones de `Model_cotizaciones`, `cotizaciones/tabs/` (7), `detalleuser.php`, `error_acceso_denegado_cliente.php`, 9 rutas de `SucursalFilter`). `// TODO F4: R3` en `idcliente=328`, IVA 16 y PDF temporal con nombre fijo.
+- **`Views/errors/finanzas/`** (copias viejas sin render) borradas; `Model_selectores::get_all_nodos` borrada.
+- **Correcciones al plan:** `Model_cotizaciones` conserva 22 funciones vivas (no 34; error de conteo). `reporte.php` nunca mostró columnas Nodo/Plan (solo venían en la consulta). `get_id_operacion`: el campo `impuesto` no lo leen sus 4 llamadores; N33 probado al nivel del modelo (`NULL` → `'SI'`).
+- **Efectos laterales:** "Restablecer" de Transacciones ya no falla (usaba `slnodo` inexistente); el buscador de Registrar pago vuelve a funcionar (fallaba en MySQL 8 solo por `se.nodo`); `run.sh` protege toda `files/pdfs/` (14 archivos fuera de git).
+
 #### Reasignaciones N8 (función → fase, motivo)
 
 | Función o elemento | Fase | Motivo |
 |---|---|---|
-| `Model_selectores::get_all_nodos` | a3 | La usa Finanzas |
-| `Model_selectores::get_all_nodos_by_usuario` | a3 | La usa Finanzas (y Clientes) |
-| `Class_permiso_sucursal::get_permiso_sucursal_nodo` | a3/a4 | La usan Finanzas y Clientes |
+| `Model_selectores::get_all_nodos` | — | Borrada en a3 (sus 2 llamadas en Finanzas se quitaron) |
+| `Model_selectores::get_all_nodos_by_usuario` | a4 | Tras a3 solo la usa `Clientes.php` |
+| `Class_permiso_sucursal::get_permiso_sucursal_nodo` | a4 | Tras a3 solo la usa `Clientes.php` |
+| `Model_finanzas::get_max_fecha_pago`, `get_proxima_facturacion` | a4 | Las usa `Clientes_facturacion` (Finanzas ya no) |
+| `Model_finanzas_facturacion` (archivo completo: 10 funciones ISP) | a4 | Solo las usa `Clientes_facturacion` |
 | `Model_selectores::get_planes_by_nodo` (líneas 531-535, `id_mikrotik`), `get_departamentos`, `get_all_servicios_by_cliente`, `get_all_zonas`, `get_all_antenas_amisoras`, `get_perfiles_void`, `get_nodos_por_sucursal` | a4 | Solo las usa `Clientes.php` |
 | `Model_configuracion::get_departamentos` | a4 | La usa `Clientes.php` |
 | `Model_reportes` (tickets y reportes de campo: `get_documentos_by_id`, `get_reportes_by_id`, `get_tickets_by_reporte`, `cerrar_re`, `new_reporte`, `new_ticket`, `get_ultimo_reporte`, `delete_re`) | a4 | Las usa `Clientes.php` |
 | Selector "Tipo" de `calendario/index.php:153-158` (6 opciones ISP) | F3 | Se rehace con `calendar_tipos` (tipo "Evento") |
 | `get_all_nodos_sms`, `get_all_emisores_sms`, `get_planes` | — | Borradas en a2 (sin llamadores) |
 
-### F2-0a3 · Finanzas y Cotizaciones (sin corregir R3, que va en F4)
+### [BASE] F2-0a3-fix-groupby · Defectos previos detectados (commit aparte, antes de a4)
 
-- Borrar `cotizaciones/detalleuser.php` completo (código muerto: no se renderiza e incluye `clientes/tabs/*`, que no existe).
-- `Model_cotizaciones`: `get_all_planes`, `get_all_planes_by_id`, `get_user_data`, `new_tblavisouser`, `update_config_client`, `getAll_search`; vista `cotizaciones/tabs/servicios.php`.
-- `Model_finanzas`: funciones unidas a `tblservicios`/`tblavisouser`/`perfiles`/`server`; promesas (`credito`, `tipopago` 3); `update_tmp`.
-- `Model_finanzas_facturacion`: `get_planes_cliente`, `tmpfactura`, alquileres, configuración `tblavisouser`.
-- `Model_selectores::get_all_nodos` y `get_all_nodos_by_usuario`; `Class_permiso_sucursal::get_permiso_sucursal_nodo` (si Clientes ya no la usa; si no, a4).
+No son ISP ni los causó a3: en MySQL 8 (`ONLY_FULL_GROUP_BY`) estas consultas fallan en cuanto hay datos. Se corrigen sin cambiar su resultado (N38).
+
+| Pantalla | Función | Columna que falla |
+|---|---|---|
+| Finanzas > Facturas (listado) | `Model_finanzas::get_lista_facturas` | `s.monto` (de `saldos`) |
+| Reporte PDF de Transacciones | `Model_finanzas::get_operaciones_registradas_reporte` | `s.monto` |
+| Estadísticas de pagos | `Model_finanzas::get_estadisticas` | `tabla.fecha_pago` (la consulta de `HEAD` falla igual) |
 
 ### F2-0a4 · Clientes (limpiar y adaptar, no borrar)
 
 - `Clientes.php`: líneas `mikrotik` y `RouterOS`, llamadas a `herramientas/*` y `herramientas_mikrotik/*` (ya responden 404), `get_planes`.
 - `Views/clientes/`: `modal_ping`, `modal_trafico`, `view.php`, migas de pan de `nuevo_cliente.php`.
 - `Model_clientes` y `Model_ticket`: limpiar o borrar; `Clientes_facturacion`: limpiar. Oxxo: quitar `Model_clientes` del constructor.
-- Funciones reasignadas de `Model_selectores`, `Model_configuracion` y `Model_reportes` (tabla N8).
+- Funciones reasignadas de `Model_selectores`, `Model_configuracion`, `Model_reportes`, `Model_finanzas` (`get_max_fecha_pago`, `get_proxima_facturacion`), `Class_permiso_sucursal::get_permiso_sucursal_nodo` y `Model_finanzas_facturacion` completo (tabla N8).
 - Conservar `clientes/searchcliente` (buscador global, Cotizaciones, Calendario, Formatos) y la ficha base.
 - Quitar `pear2/net_routeros` de `composer.json` (tras limpiar `Clientes.php`; Oxxo ya no lo usa).
 
@@ -329,9 +347,17 @@ Borrados `Herramientas`, `Herramientas_mikrotik`, `Api`, `Rutas`, `Model_trafico
 - PDF de Formatos se escribe con nombre fijo en `./files/pdfs/` (la Carta de adeudo, con nombre vacío: `files/pdfs/.pdf`) → R3, F4.
 - `Model_sms::find_clientes` no filtra por sucursal → F4/F6 (con `Notificador`).
 
+### F6 · Cobranza de eventos
+
+- Recibos de eventos: `{corte}` del recibo POS hoy sale vacío (`// TODO F6` en `Finanzas::transacciones`); debe mostrar la próxima parcialidad del plan de pagos.
+- `nav_addpago`: el selector "Día pago" (`$diapago`, siempre 0 desde F1) y la etiqueta "Registrar pago y Activar" (la activación era MikroTik) quedan por revisar al rehacer el cobro.
+
 ### Smoke test (`tests/smoke/`)
 
-Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y `files/pdfs/.pdf`. Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Pruebas: `SmokeBaseTest` (9), `SmokeA1Test` (3), `SmokeA2Test` (6).
+Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems` (24 tablas). Pruebas: `SmokeBaseTest` (9), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6).
+
+- `SmokeA3Test` compara contra una línea base tomada antes de tocar código (`writable/smoke/a3_antes.json`, generada por una sonda temporal no versionada); si falta, la prueba se marca como omitida.
+- Arnés: limpieza de superglobales (`$_POST`, `$_GET`, `$_REQUEST`, `$_FILES`) antes de cada llamada. Sin esto, una petición heredaba el `action` de la anterior y el smoke reportaba falsos negativos. No es defecto de la app.
 
 ### Incidentes registrados
 

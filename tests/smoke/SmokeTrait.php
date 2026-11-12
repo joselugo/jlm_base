@@ -86,8 +86,18 @@ trait SmokeTrait
         ];
     }
 
+    /**
+     * Las superglobales sobreviven entre peticiones del mismo proceso de prueba: un POST previo
+     * (p. ej. action=newpago) se filtraba a la siguiente petición. Se limpian antes de cada llamada.
+     */
+    private function limpiarSuperglobales(): void
+    {
+        $_POST = $_GET = $_REQUEST = $_FILES = [];
+    }
+
     protected function get(string $uri, array $params = [])
     {
+        $this->limpiarSuperglobales();
         $this->resetServices();
         $this->mockSession();
 
@@ -96,6 +106,7 @@ trait SmokeTrait
 
     protected function post(string $uri, array $params = [])
     {
+        $this->limpiarSuperglobales();
         $this->resetServices();
         $this->mockSession();
 
@@ -120,6 +131,30 @@ trait SmokeTrait
         return json_decode(substr($t, $ini, $fin - $ini + 1), true);
     }
 
+    /**
+     * JSON del cuerpo SIN quitar etiquetas (para respuestas cuyo JSON trae HTML, como los botones de las tablas).
+     * Busca el primer "{" o "[" y prueba cierres desde el último hacia atrás (el modo depuración puede agregar HTML).
+     */
+    protected function jsonCrudo($r): ?array
+    {
+        $t   = (string) $r->getBody();
+        $ini = min(array_filter([strpos($t, '{'), strpos($t, '[')], static fn ($p) => $p !== false) ?: [PHP_INT_MAX]);
+        if ($ini === PHP_INT_MAX) {
+            return null;
+        }
+        for ($fin = strlen($t) - 1, $intentos = 0; $fin > $ini && $intentos < 200; $fin--) {
+            if ($t[$fin] === '}' || $t[$fin] === ']') {
+                $intentos++;
+                $d = json_decode(substr($t, $ini, $fin - $ini + 1), true);
+                if (is_array($d)) {
+                    return $d;
+                }
+            }
+        }
+
+        return null;
+    }
+
     protected function sinErrores(string $body, string $donde): void
     {
         foreach (['ACCESO DENEGADO', 'Fatal error', 'Uncaught', 'Whoops', 'Unknown column', "doesn't exist", 'Undefined'] as $mal) {
@@ -139,6 +174,72 @@ trait SmokeTrait
         return (int) $db->insertID();
     }
 
+    /**
+     * Escenario de Finanzas (F2-0a3): cliente smoke_ SIN servicio ISP con
+     *  - f1: factura con impuesto 'SI' cobrada por finanzas/addpago (tipopago 1);
+     *  - f2: factura 'NO' pendiente con un producto de almacén (smoke_prod / smoke_serial) vendido al cliente.
+     *
+     * @return array{id: int, f1: int, f2: int, alm: int, prod: int}
+     */
+    protected function escenarioFinanzas(): array
+    {
+        $db  = db_connect();
+        $hoy = date('Y-m-d');
+        $id  = $this->crearClienteNucleo('fin_sin_servicio', ['cedula' => 'SMK010101AAA']);
+        $factura = static fn (string $impuesto, float $total) => [
+            'legal' => 0, 'idcliente' => $id, 'emitido' => $hoy, 'vencimiento' => $hoy, 'pago' => '2000-01-01', 'total' => $total,
+            'forma' => '', 'estado' => 'No pagado', 'tipo' => 1, 'cobrado' => 0, 'iva_igv' => $impuesto === 'SI' ? 16 : 0,
+            'sub_total' => $impuesto === 'SI' ? round($total / 1.16, 2) : $total, 'impuesto' => $impuesto,
+        ];
+        $db->table('facturas')->insert($factura('SI', 116));
+        $f1 = (int) $db->insertID();
+        $r = $this->post('finanzas/addpago', [
+            'action' => 'newpago', 'tipopago' => 1, 'id-cliente' => $id, 'p-facturas' => $f1, 'p-comision' => 0,
+            'p-transaccion' => 'smoke_tx', 'p-nlegal' => 0, 'p-forma' => 'Efectivo', 'p-forma-desc' => '', 'p-dia' => 5,
+            'p-total' => 116, 'p-notas' => 'smoke', 'radio_print' => 'none', 'p-tipofc' => 1,
+        ]);
+        $this->assertSame('OK', $this->json($r)['estado'] ?? null, 'Cobro del escenario: ' . substr($this->texto($r), 0, 200));
+
+        $db->table('productos')->insert(['producto' => 'smoke_prod', 'descripcion' => '', 'costo' => 50, 'medida' => 'unidad',
+            'tipo' => 'producto', 'impuesto' => 0, 'clave_invoice' => '']);
+        $prod = (int) $db->insertID();
+        $db->table('almacen')->insert(['userid' => $id, 'productoid' => $prod, 'serial_producto' => 'smoke_serial',
+            'fecha_ingreso' => $hoy, 'fecha_salida' => $hoy, 'estado' => 'vendido', 'cantidad' => 1, 'costo' => 50,
+            'idproveedor' => 0, 'sucursal' => 1]);
+        $alm = (int) $db->insertID();
+        $db->table('facturas')->insert($factura('NO', 50));
+        $f2 = (int) $db->insertID();
+        $db->table('facturaitems')->insert(['idfactura' => $f2, 'descripcion' => 'smoke_prod', 'cantidad' => 50, 'idalmacen' => $alm,
+            'unidades' => 1, 'impuesto' => 0, 'block' => 0, 'impuesto911' => 0, 'clave_invoice' => '', 'tipoitem' => 1]);
+
+        return ['id' => $id, 'f1' => $f1, 'f2' => $f2, 'alm' => $alm, 'prod' => $prod];
+    }
+
+    /**
+     * Normaliza filas de un listado para comparar antes/después (N32): quita columnas ISP (nodo, plan),
+     * marcas de tiempo y botones; deja solo las filas del cliente smoke_.
+     *
+     * @param iterable<object|array<string, mixed>>|false|null $filas
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function normalizarListado($filas): array
+    {
+        $salida = [];
+        foreach ($filas ?: [] as $fila) {
+            $fila = (array) $fila;
+            if (! str_starts_with((string) ($fila['nombre'] ?? $fila['cliente'] ?? ''), 'smoke_')) {
+                continue;
+            }
+            $fila = array_filter($fila, static fn ($k) => ! preg_match('/^(nodo|plan|tool|fecha.*|hora.*|emitido|vencimiento|pago|pagado)$/', (string) $k), ARRAY_FILTER_USE_KEY);
+            ksort($fila);
+            $salida[] = $fila;
+        }
+        usort($salida, static fn ($a, $b) => strcmp(json_encode($a), json_encode($b)));
+
+        return $salida;
+    }
+
     /** Borra solo registros smoke_ (o colgados de uno), siempre con WHERE. */
     protected function limpiarSmoke(): void
     {
@@ -152,6 +253,9 @@ trait SmokeTrait
             "DELETE FROM eventos_servicios WHERE nombre $p",
             "DELETE FROM eventos_categorias WHERE nombre $p",
             "DELETE FROM eventos_clientes_contactos WHERE id_cliente IN ($cli)",
+            "DELETE FROM facturaitems WHERE idfactura IN (SELECT id FROM facturas WHERE idcliente IN ($cli))",
+            "DELETE FROM almacen WHERE serial_producto $p",
+            "DELETE FROM productos WHERE producto $p",
             "DELETE FROM operaciones WHERE idcliente IN ($cli)",
             "DELETE FROM saldos WHERE idorigen IN (SELECT id FROM facturas WHERE idcliente IN ($cli))",
             "DELETE FROM facturas WHERE idcliente IN ($cli)",

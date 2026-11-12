@@ -24,7 +24,7 @@ export MYSQL_PWD="$(envval password)"
 [ -z "$DB_NAME" ] && { echo "No se encontró database.default.database en .env"; exit 2; }
 q(){ "$D/mysql" -h "${DB_HOST:-localhost}" -P "${DB_PORT:-3306}" -u "$DB_USER" "$DB_NAME" -N -e "$1" 2>/dev/null | tr -d '\r'; }
 
-NUCLEO="logsistema loglogin login permiso login_permiso usuarios2 cotizaciones cotizaciones_items facturas operaciones saldos formatos calendar tblconfiguration sucursal"
+NUCLEO="logsistema loglogin login permiso login_permiso usuarios2 cotizaciones cotizaciones_items facturas operaciones saldos formatos calendar tblconfiguration sucursal productos almacen facturaitems"
 EVENTOS="eventos_categorias eventos_servicios eventos_paquetes eventos_paquetes_servicios eventos_clientes_contactos eventos"
 
 estado(){
@@ -43,8 +43,10 @@ cd "$ROOT"
 # El PDF de cotizaciones se escribe con nombre fijo en public/files/ (defecto R3, F4): si la carpeta
 # no existía antes de la corrida, se borra al final.
 habia_files=0; [ -e public/files ] && habia_files=1
-PDF_ADEUDO="files/pdfs/.pdf"; habia_pdf=0
-[ -f "$PDF_ADEUDO" ] && { cp -p "$PDF_ADEUDO" "$B/adeudo_$ts.pdf"; habia_pdf=1; }
+# Formatos, recibos y reportes de Finanzas escriben PDFs con nombre fijo en files/pdfs/ (defecto R3, F4):
+# copia exacta de la carpeta antes de la corrida y restauración después (los que no existían se borran).
+PDFS="files/pdfs"; COPIA_PDFS="$B/pdfs_$ts"
+mkdir -p "$COPIA_PDFS"; cp -pa "$PDFS/." "$COPIA_PDFS/" 2>/dev/null
 
 filtro=()
 [ -n "${1:-}" ] && filtro=(--filter "$1")
@@ -53,13 +55,16 @@ env "database.tests.hostname=${DB_HOST:-localhost}" "database.tests.port=${DB_PO
     "$PHP_BIN" vendor/bin/phpunit -c "$S/phpunit.xml" "${filtro[@]}" "$S" > "$OUT/ultimo.txt" 2>&1
 code=$?
 [ $habia_files -eq 0 ] && rm -rf public/files
-if [ $habia_pdf -eq 1 ]; then cp -p "$B/adeudo_$ts.pdf" "$PDF_ADEUDO"; else rm -f "$PDF_ADEUDO"; fi
+for f in "$PDFS"/* "$PDFS"/.pdf; do [ -e "$f" ] && [ ! -e "$COPIA_PDFS/$(basename "$f")" ] && rm -f "$f"; done
+cp -pa "$COPIA_PDFS/." "$PDFS/" 2>/dev/null
 
 # Red de seguridad (mismo orden y WHERE que SmokeTrait::limpiarSmoke)
 P="LIKE 'smoke\\\\_%'"
 CLI="SELECT id FROM usuarios2 WHERE nombre $P"; OPE="SELECT id FROM login WHERE username $P"
 q "DELETE FROM eventos_paquetes WHERE nombre $P; DELETE FROM eventos_servicios WHERE nombre $P; DELETE FROM eventos_categorias WHERE nombre $P;
-   DELETE FROM eventos_clientes_contactos WHERE id_cliente IN ($CLI); DELETE FROM operaciones WHERE idcliente IN ($CLI);
+   DELETE FROM eventos_clientes_contactos WHERE id_cliente IN ($CLI);
+   DELETE FROM facturaitems WHERE idfactura IN (SELECT id FROM facturas WHERE idcliente IN ($CLI)); DELETE FROM almacen WHERE serial_producto $P; DELETE FROM productos WHERE producto $P;
+   DELETE FROM operaciones WHERE idcliente IN ($CLI);
    DELETE FROM saldos WHERE idorigen IN (SELECT id FROM facturas WHERE idcliente IN ($CLI)); DELETE FROM facturas WHERE idcliente IN ($CLI);
    DELETE FROM calendar WHERE title $P; DELETE FROM cotizaciones_items WHERE idcotizacion IN (SELECT id FROM (SELECT id FROM cotizaciones WHERE nombres $P) x);
    DELETE FROM cotizaciones WHERE nombres $P; DELETE FROM logsistema WHERE idcliente IN ($CLI) OR operador IN ($OPE) OR log $P;
@@ -80,7 +85,11 @@ done | tee "$OUT/comparacion.txt"
 cambios=0
 grep -q "CAMBIÓ" "$OUT/comparacion.txt" && { echo "[ERROR] Alguna tabla quedó distinta"; cambios=1; }
 echo "[respaldo] $B/backup_<tabla>_$ts.sql ($(echo $NUCLEO | wc -w) tablas)"
-echo "[archivos] $PDF_ADEUDO: $( [ $habia_pdf -eq 1 ] && { cmp -s "$B/adeudo_$ts.pdf" "$PDF_ADEUDO" && echo 'restaurado idéntico' || echo 'DISTINTO'; } || echo 'no existía; se borró si la prueba lo creó')"
+if diff -rq "$COPIA_PDFS" "$PDFS" >/dev/null 2>&1; then
+  echo "[archivos] $PDFS/: $(ls -A "$PDFS" | wc -l) archivos restaurados idénticos"
+else
+  echo "[ERROR] $PDFS/ quedó distinto:"; diff -rq "$COPIA_PDFS" "$PDFS"; cambios=1
+fi
 
 grep -vE "MIB|^\s*$" "$OUT/ultimo.txt" | cut -c1-400 | tail -"${2:-40}"
 [ $code -ne 0 ] && exit $code
