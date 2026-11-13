@@ -309,6 +309,17 @@ No eran ISP ni los causó a3: en MySQL 8 (`ONLY_FULL_GROUP_BY`) estas consultas 
 - **No determinismo preservado:** con una factura de 2 saldos, `get_lista_facturas` toma cualquier fila del grupo (igual que antes del modo). **Para F6:** si Eventos cobra en parcialidades, sumar los saldos (eso sí cambia el resultado).
 - `get_operaciones_registradas_hoy_reporte` (sin `GROUP BY`, duplica filas con varios saldos) y `get_estadisticas2` no se tocaron; el segundo va al barrido.
 
+### [BASE] Barrido ONLY_FULL_GROUP_BY (`92bcfda`, solo reporte)
+
+Detalle en `docs/eventos/D_barrido_only_full_group_by.md`. Se ejecutaron todas las consultas agrupadas de `app/` (solo hay en `app/Models`). **No queda ninguna consulta viva y no ISP que falle.**
+
+| Consulta que falla | Motivo | Fase |
+|---|---|---|
+| `Model_clientes::get_all_search`, `get_all_clientes_ips` | Columnas ISP (`se.nodo`, `t.id`) | a4 |
+| `Model_ticket::get_tickets_unanswered/answered/closed` | `z.zona` (ISP); sin llamadores | a4 (se borra `Model_ticket`) |
+| `Model_almacen::get_productos_agrupado` | `p.id` no agregado; su única llamada está comentada | Código muerto: borrar al adaptar Almacén |
+| `Model_finanzas::get_estadisticas2` | Además, error de sintaxis; sin llamadores | Código muerto: borrar al tocar `Model_finanzas` (F6) |
+
 | Pantalla | Función | Columna que falla |
 |---|---|---|
 | Finanzas > Facturas (listado) | `Model_finanzas::get_lista_facturas` | `s.monto` (de `saldos`) |
@@ -321,6 +332,7 @@ No eran ISP ni los causó a3: en MySQL 8 (`ONLY_FULL_GROUP_BY`) estas consultas 
 - `Views/clientes/`: `modal_ping`, `modal_trafico`, `view.php`, migas de pan de `nuevo_cliente.php`.
 - `Model_clientes` y `Model_ticket`: limpiar o borrar; `Clientes_facturacion`: limpiar. Oxxo: quitar `Model_clientes` del constructor.
 - Funciones reasignadas de `Model_selectores`, `Model_configuracion`, `Model_reportes`, `Model_finanzas` (`get_max_fecha_pago`, `get_proxima_facturacion`), `Class_permiso_sucursal::get_permiso_sucursal_nodo` y `Model_finanzas_facturacion` completo (tabla N8).
+- Del barrido ONLY_FULL_GROUP_BY: `Model_clientes::get_all_search` y `get_all_clientes_ips` fallan por columnas ISP; el buscador que sobreviva en Clientes no debe heredar ese `GROUP BY`.
 - Conservar `clientes/searchcliente` (buscador global, Cotizaciones, Calendario, Formatos) y la ficha base.
 - Quitar `pear2/net_routeros` de `composer.json` (tras limpiar `Clientes.php`; Oxxo ya no lo usa).
 
