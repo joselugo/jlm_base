@@ -255,7 +255,9 @@ login ─< eventos (id_responsable, creado_por), eventos_seguimientos (id_usuari
 
 ---
 
-## Pendientes por fase (actualizado tras F2-0a3, commit `25668a7`)
+## Pendientes por fase (actualizado tras F2-0a4, commit `1221486`)
+
+Inventario de qué queda como base reutilizable y qué es de Eventos: `docs/eventos/BASE_LIMPIA.md`.
 
 Estrategia vigente desde F2: **adaptar los módulos del núcleo en su lugar** (Clientes, Servicios, Calendario, Cotizaciones, Finanzas, Almacén, SMS, Formatos, Ajustes, Reportes) y borrar solo lo ISP. No se crean `Clientes_eventos` ni `Catalogo`. Orden: código primero, tablas al final (a5).
 
@@ -292,13 +294,15 @@ Borrados `Herramientas`, `Herramientas_mikrotik`, `Api`, `Rutas`, `Model_trafico
 | Función o elemento | Fase | Motivo |
 |---|---|---|
 | `Model_selectores::get_all_nodos` | — | Borrada en a3 (sus 2 llamadas en Finanzas se quitaron) |
-| `Model_selectores::get_all_nodos_by_usuario` | a4 | Tras a3 solo la usa `Clientes.php` |
-| `Class_permiso_sucursal::get_permiso_sucursal_nodo` | a4 | Tras a3 solo la usa `Clientes.php` |
-| `Model_finanzas::get_max_fecha_pago`, `get_proxima_facturacion` | a4 | Las usa `Clientes_facturacion` (Finanzas ya no) |
-| `Model_finanzas_facturacion` (archivo completo: 10 funciones ISP) | a4 | Solo las usa `Clientes_facturacion` |
-| `Model_selectores::get_planes_by_nodo` (líneas 531-535, `id_mikrotik`), `get_departamentos`, `get_all_servicios_by_cliente`, `get_all_zonas`, `get_all_antenas_amisoras`, `get_perfiles_void`, `get_nodos_por_sucursal` | a4 | Solo las usa `Clientes.php` |
-| `Model_configuracion::get_departamentos` | a4 | La usa `Clientes.php` |
-| `Model_reportes` (tickets y reportes de campo: `get_documentos_by_id`, `get_reportes_by_id`, `get_tickets_by_reporte`, `cerrar_re`, `new_reporte`, `new_ticket`, `get_ultimo_reporte`, `delete_re`) | a4 | Las usa `Clientes.php` |
+| `Model_selectores::get_all_nodos_by_usuario` | — | Borrada en a4 (`1221486`) |
+| `Class_permiso_sucursal::get_permiso_sucursal_nodo` | — | Borrada en a4 |
+| `Model_finanzas::get_max_fecha_pago`, `get_proxima_facturacion` (+ `check_facture`, no inventariada) | — | Borradas en a4 (único llamador: `Clientes_facturacion`, borrado) |
+| `Model_finanzas_facturacion` | — | a4: quedan `insert_items_factura`, `update_batch_almacen`, `get_data_cliente` (Finanzas); borradas 10 ISP + 10 sin llamadores (D1) |
+| `Model_selectores::get_planes_by_nodo`, `get_departamentos`, `get_all_servicios_by_cliente`, `get_all_zonas`, `get_all_antenas_amisoras`, `get_perfiles_void`, `get_nodos_por_sucursal` | — | Borradas en a4 |
+| `Model_configuracion::get_departamentos`, `get_cron_pantalla`, `get_cron_factura`, `get_cron_corte` | — | Borradas en a4 |
+| `Model_reportes` (9 funciones de tickets y reportes de campo) | — | Borradas en a4 (sin llamadores). `get_all_reportes` ya se había borrado en a2 (N53) |
+| `Model_log::get_all_log_by_clientes` | — | a4: reemplazada por `Model_log::get_log_cliente` (D5) |
+| `Clientes::searchcliente` | — | a4: mismo endpoint, reescrito (N46); consumidores sin cambios |
 | Selector "Tipo" de `calendario/index.php:153-158` (6 opciones ISP) | F3 | Se rehace con `calendar_tipos` (tipo "Evento") |
 | `get_all_nodos_sms`, `get_all_emisores_sms`, `get_planes` | — | Borradas en a2 (sin llamadores) |
 
@@ -315,8 +319,8 @@ Detalle en `docs/eventos/D_barrido_only_full_group_by.md`. Se ejecutaron todas l
 
 | Consulta que falla | Motivo | Fase |
 |---|---|---|
-| `Model_clientes::get_all_search`, `get_all_clientes_ips` | Columnas ISP (`se.nodo`, `t.id`) | a4 |
-| `Model_ticket::get_tickets_unanswered/answered/closed` | `z.zona` (ISP); sin llamadores | a4 (se borra `Model_ticket`) |
+| `Model_clientes::get_all_search`, `get_all_clientes_ips` | Columnas ISP (`se.nodo`, `t.id`) | Cerrado en a4: `get_all_search` reescrita sin `GROUP BY`; `get_all_clientes_ips` borrada |
+| `Model_ticket::get_tickets_unanswered/answered/closed` | `z.zona` (ISP); sin llamadores | Cerrado en a4 (`Model_ticket` borrado) |
 | `Model_almacen::get_productos_agrupado` | `p.id` no agregado; su única llamada está comentada | Código muerto: borrar al adaptar Almacén |
 | `Model_finanzas::get_estadisticas2` | Además, error de sintaxis; sin llamadores | Código muerto: borrar al tocar `Model_finanzas` (F6) |
 
@@ -326,15 +330,28 @@ Detalle en `docs/eventos/D_barrido_only_full_group_by.md`. Se ejecutaron todas l
 | Reporte PDF de Transacciones | `Model_finanzas::get_operaciones_registradas_reporte` | `s.monto` |
 | Estadísticas de pagos | `Model_finanzas::get_estadisticas` | `tabla.fecha_pago` (la consulta de `HEAD` falla igual) |
 
-### F2-0a4 · Clientes (limpiar y adaptar, no borrar)
+### [BASE] Hecho en F2-0a4 (`1221486`) · Clientes limpio (no borrado)
 
-- `Clientes.php`: líneas `mikrotik` y `RouterOS`, llamadas a `herramientas/*` y `herramientas_mikrotik/*` (ya responden 404), `get_planes`.
-- `Views/clientes/`: `modal_ping`, `modal_trafico`, `view.php`, migas de pan de `nuevo_cliente.php`.
-- `Model_clientes` y `Model_ticket`: limpiar o borrar; `Clientes_facturacion`: limpiar. Oxxo: quitar `Model_clientes` del constructor.
-- Funciones reasignadas de `Model_selectores`, `Model_configuracion`, `Model_reportes`, `Model_finanzas` (`get_max_fecha_pago`, `get_proxima_facturacion`), `Class_permiso_sucursal::get_permiso_sucursal_nodo` y `Model_finanzas_facturacion` completo (tabla N8).
-- Del barrido ONLY_FULL_GROUP_BY: `Model_clientes::get_all_search` y `get_all_clientes_ips` fallan por columnas ISP; el buscador que sobreviva en Clientes no debe heredar ese `GROUP BY`.
-- Conservar `clientes/searchcliente` (buscador global, Cotizaciones, Calendario, Formatos) y la ficha base.
-- Quitar `pear2/net_routeros` de `composer.json` (tras limpiar `Clientes.php`; Oxxo ya no lo usa).
+- **`Clientes.php`:** 136 → 31 métodos (5,502 → 998 líneas). Quedan lista, ficha, alta, edición, retiro, baja, `searchcliente`, `mihistorial`, documentos y notas, bitácora y mensajes. Borrados ~75 métodos ISP (instalaciones, servicios/VoIP/recurrentes, IPv4, herramientas, colas, MAC, suspender/activar, tickets, mapas y geocercas, `to_print`/`show`) y ~30 del producto "socios" (claves y vistas inexistentes).
+- **`searchcliente` reescrito (N46, D7):** exige `LISTA_CLIENTES`; término escapado por Query Builder (antes concatenado: inyección SQL); `FiltroSucursal(u.sucursal)`; solo `usuarios2`, sin `GROUP BY`; busca por nombre, móvil y correo; límite 20; mismas 10 claves (`nodo` vacío).
+- **`tblavisouser` fuera del código de Clientes (D4):** avatar = iniciales + color `md5((int) id)` (`usuarios2.id` es ZEROFILL); ficha y retiro sin JOIN; el alta ya no crea la fila (formulario de un solo paso, sin facturación/avisos/AFIP). La tabla se elimina en a5.
+- **Bitácora (D5):** `Model_log::get_log_cliente($id)` reemplaza a `get_all_log_by_clientes` (exigía servicio ISP).
+- **Borrados completos:** `Clientes_facturacion` (D1; pestaña Facturación de la ficha → se reconstruye por evento en F6), `Model_ticket`, 39 vistas de `Views/clientes` (quedan 12, incluida `oxxo_pay.php` de Oxxo).
+- **Modelos:** `Model_clientes` 165 → 29 funciones; `Model_finanzas_facturacion` 23 → 3; `Model_selectores` −8; `Model_configuracion` −4; `Model_reportes` −9; `Model_finanzas` −3; `Class_permiso_sucursal` −1. `Oxxo`, `Sms`, `Formatos` sin `Model_clientes`. `SucursalFilter` −29 rutas.
+- **Composer (D6):** fuera `pear2/net_routeros`, `cache_shm`, `console_color`, `net_transmitter` (0 versiones cambiadas en el lock).
+- **Defectos previos corregidos al limpiar:** `delete_join_facturas_items` (ver incidentes); log después del `return` en baja y retiro; retiro imposible sin servidor ISP; ficha imposible sin fila en `tblavisouser`; `get_log_json` sin escapar; id vacío → `WHERE ... IS NULL`.
+- **PHPStan:** baseline 61 → 46 entradas, 589 → 391 ocurrencias, 0 nuevas.
+
+### F2-1 · Adaptar Clientes (pendientes que deja a4)
+
+- `Clientes::dowload_doc` ya estaba roto antes de a4: usa `$this->model_socios` y `$this->permiso_sindicato`, que no existen. La pestaña Documentos de la ficha está comentada desde antes de F2. Arreglar al habilitar documentos.
+- `retirar_cliente` no tiene botón en la lista: la función JS existe pero nada la llama. Engancharla al adaptar la ficha.
+- Ficha: datos privados (`tbldatauserprivate`: Netflix, cámaras, cableado, WISP...) siguen leyéndose y mostrándose. Decidir con a5 (ver conflicto abajo).
+- Aplicar el stash `F2-wip Eventos_clientes` con su mini-inventario.
+
+### Fase SMS
+
+- `Model_sms::get_all_log_by_clientes`: duplicado sin llamadores (une `tblservicios`). Borrar al tocar SMS.
 
 ### F2-0a5 · Migración de tablas ISP
 
@@ -343,13 +360,17 @@ Detalle en `docs/eventos/D_barrido_only_full_group_by.md`. Se ejecutaron todas l
 - **Ajustes de `tblconfiguration` (28):** `afip_*` (9), `openfactura_*` (8), `cron_corte`, `notificacion_nodo`, `reconexion_cliente`, `reconexion_texto`, `tipo_reconexion`, `sms_suspendido`, `tokenssh`, `vpnssh` y **`facturacontinua` (id 55)**.
 - **`calendar_tipos`:** Instalación, Mantenimiento, Soporte, Desinstalación, Migración (se queda "Evento").
 - **Plantillas ISP:** `afip`, `dian`, `avisocorte`, `avisopantalla`, `avisosms`, `avisosms2`, `avisosms3`, `smscorte`, `tlfactura`, `tlnotificacion`, `instalacion`, `contrato`, `smsbienvenida`; `down()` las reinserta desde snapshot embebido.
-- **Permisos ISP:** `activo = 0` (no se borran filas).
-- **`SucursalFilter`:** retirar el tipo `instalacion`.
+- **Permisos ISP:** `activo = 0` (no se borran filas). Tras a4 quedan sin uso en código, además de los ya inactivos: `CLIENTE_CONFIGURACION`, `CREAR_Y_ELIMINAR_SALDOS` (eran de `Clientes_facturacion`), `CAMBIOS_MASIVOS`, `RUTAS`; `ZONAS` solo aparece en `Class_seguridad`. Confirmar en el plan de a5.
+- **`SucursalFilter`:** retirar el tipo `instalacion` (desde a4 no tiene rutas).
+- **Conflictos a resolver en el plan de a5** (la lista de tablas de arriba choca con código que sigue vivo):
+  - `tbldatauserprivate`: la usan `Model_clientes::get_user_private`, `check_folio_tabla_private`, `insert_cliente_private`, `update_cliente_private` (ficha y edición).
+  - `tipodocumento` (3 filas): la usan los documentos del cliente (`Model_clientes::get_tipodocumento`, `get_documentos_by_cliente`, `Model_selectores::get_all_tipo_documentos`).
+  - `agenda` (4 filas, sin uso en código): `BASE_LIMPIA.md` la marca como [BASE].
 
 ### F2-0a-reparacion-ajax (después de a5, antes de F2-1)
 
 - **~30 llamadas AJAX a `ajax/…`** en pantallas no ISP: Cloud (`spacebox`), General (subida de logo), Log (`listlog`), Pasarelas de pago (formularios), System/Respaldos (`uploadbk`), guardado de plantillas en Finanzas (`saveformato`), `calendario/system`. No existe controlador `Ajax`; ya fallaban antes de a1/a2. Para cada una: borrar (si la pantalla desaparece), reparar (endpoint nuevo) o redirigir a uno existente.
-- **9 migas de pan con `/admin`** (ruta de la instalación original): 7 en Ajustes (`editor_plantillas/home`, `general`, `google/clave_google`, `pasarelas_pago`, `sucursal/utils/edit_sucursal`) y 2 en `clientes`.
+- **8 migas de pan con `/admin`** (ruta de la instalación original): 7 en Ajustes (`editor_plantillas/home`, `general`, `google/clave_google`, `pasarelas_pago`, `sucursal/utils/edit_sucursal`) y 1 en `clientes/lista_clientes/nuevo_cliente.php` (la de `new.php` se fue con la vista en a4).
 
 ### F3 · Agenda
 
@@ -369,7 +390,7 @@ Detalle en `docs/eventos/D_barrido_only_full_group_by.md`. Se ejecutaron todas l
 
 ### Smoke test (`tests/smoke/`)
 
-Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (25 tablas; limpieza por `descripcion LIKE 'smoke\_%'`). Pruebas: `SmokeBaseTest` (9), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2).
+Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (25 tablas; limpieza por `descripcion LIKE 'smoke\_%'`). Desde a4 limpia también `notas` de clientes `smoke_` (trait y `run.sh`; `save_nota` escribe ahí); `notas` no está entre las 25 tablas comparadas, así que `SmokeA4Test` restaura su `AUTO_INCREMENT`. Pruebas: `SmokeBaseTest` (9), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2), `SmokeA4Test` (4).
 
 - `SmokeA3FixGroupbyTest` genera `writable/smoke/Model_finanzas_ref.php` desde `git show 70c2788` (versión previa al fix) y cambia `sql_mode` solo en la sesión de la prueba.
 - `run.sh` reintenta las lecturas de conteo/`CHECKSUM`/`AUTO_INCREMENT` que salgan vacías y, si siguen vacías, escribe `ERR` (no restaura a ciegas y lo reporta como error).
@@ -385,5 +406,6 @@ Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núc
 | 2026-11-09 (F1, corregido en F2) | `usuarios2`, `facturas`, `cotizaciones`, `calendar`, `operaciones` | El smoke de F1 usó ids fijos (999901, 999902): `usuarios2` quedó con `AUTO_INCREMENT = 999903` y las demás con contadores entre 11 y 14 estando vacías | Respaldadas (`backup_<tabla>_20261109_210024.sql`), restauración verificada, contadores a 1; el arnés no usa ids fijos y restaura el `AUTO_INCREMENT` exacto | Cerrado |
 | 2026-11-09 (F2-0a2) | `files/pdfs/.pdf` | La prueba de Carta de adeudo buscó el archivo en `public/` y no lo respaldó; quedó sobrescrito (antes 1,016 bytes del 20/10, fuera de git) | `run.sh` copia y restaura ese archivo byte por byte en cada corrida | Artefacto regenerable por la pantalla; se deja con la salida de `smoke_adeudo` |
 | 2026-11-12 (F2-0a3-fix-groupby) | `usuarios2` (`AUTO_INCREMENT`) | En la foto de "antes" de `run.sh`, `CHECKSUM TABLE usuarios2` devolvió vacío (falla transitoria); la línea quedó con un campo de menos y el `AUTO_INCREMENT` no se restauró (quedó en 3 con 0 filas) | Respaldo `backup_usuarios2_20261112_163121.sql`, contador regresado a 1 (0 filas antes y después); `run.sh` reintenta lecturas vacías y marca `ERR` en vez de correr los campos | Cerrado |
+| 2026-11-15 (F2-0a4, defecto de código previo) | `facturaitems` (vía `Model_clientes::delete_join_facturas_items`) | Al eliminar un cliente con "todos los datos" filtraba `f.id = <idcliente>` (concatenado): borraba los items de la factura de OTRO cliente cuyo id coincidiera con el id del cliente | `f.idcliente = ?` con parámetro (`1221486`); `SmokeA4Test` borra un cliente `smoke_` y verifica que se conservan los items de una factura con id = id del cliente | Cerrado. Sin datos afectados en esta base (0 facturas); en instalaciones con historial no se puede saber si ocurrió |
 
 Todo esto va también al README de F10 ("Incidentes y lecciones aprendidas").
