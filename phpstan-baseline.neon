@@ -37,112 +37,22 @@ parameters:
 			path: app/Controllers/Almacen.php
 
 		-
-			message: '#^Access to an undefined property App\\Controllers\\Clientes\:\:\$almacen\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Controllers/Clientes.php
-
-		-
 			message: '#^Access to an undefined property App\\Controllers\\Clientes\:\:\$finanzas\.$#'
 			identifier: property.notFound
-			count: 14
+			count: 3
 			path: app/Controllers/Clientes.php
 
 		-
 			message: '#^Access to an undefined property App\\Controllers\\Clientes\:\:\$model_socios\.$#'
 			identifier: property.notFound
-			count: 46
+			count: 1
 			path: app/Controllers/Clientes.php
 
 		-
 			message: '#^Access to an undefined property App\\Controllers\\Clientes\:\:\$permiso_sindicato\.$#'
 			identifier: property.notFound
-			count: 11
-			path: app/Controllers/Clientes.php
-
-		-
-			message: '#^Array has 2 duplicate keys with value ''state'' \(''state'', ''state''\)\.$#'
-			identifier: array.duplicateKey
-			count: 2
-			path: app/Controllers/Clientes.php
-
-		-
-			message: '#^Variable \$array_mat might not be defined\.$#'
-			identifier: variable.undefined
-			count: 3
-			path: app/Controllers/Clientes.php
-
-		-
-			message: '#^Variable \$data might not be defined\.$#'
-			identifier: variable.undefined
 			count: 1
 			path: app/Controllers/Clientes.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Clientes_facturacion\:\:\$decode\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Controllers/Clientes_facturacion.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Clientes_facturacion\:\:\$finanzas\.$#'
-			identifier: property.notFound
-			count: 10
-			path: app/Controllers/Clientes_facturacion.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Clientes_facturacion\:\:\$model_clientes\.$#'
-			identifier: property.notFound
-			count: 6
-			path: app/Controllers/Clientes_facturacion.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Clientes_facturacion\:\:\$model_facturacion\.$#'
-			identifier: property.notFound
-			count: 31
-			path: app/Controllers/Clientes_facturacion.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Clientes_facturacion\:\:\$model_log\.$#'
-			identifier: property.notFound
-			count: 7
-			path: app/Controllers/Clientes_facturacion.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Clientes_facturacion\:\:\$model_selectores\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Controllers/Clientes_facturacion.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Clientes_facturacion\:\:\$permiso_sucursal\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Controllers/Clientes_facturacion.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Clientes_facturacion\:\:\$seguridad\.$#'
-			identifier: property.notFound
-			count: 24
-			path: app/Controllers/Clientes_facturacion.php
-
-		-
-			message: '#^Variable \$desde might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Clientes_facturacion.php
-
-		-
-			message: '#^Variable \$hasta might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Clientes_facturacion.php
-
-		-
-			message: '#^Variable \$plan might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Controllers/Clientes_facturacion.php
 
 		-
 			message: '#^Access to an undefined property App\\Controllers\\Cotizaciones\:\:\$permiso_nodo\.$#'
@@ -345,13 +255,13 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\Model_finanzas\:\:\$db1\.$#'
 			identifier: property.notFound
-			count: 72
+			count: 67
 			path: app/Models/Model_finanzas.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Model_finanzas_facturacion\:\:\$db1\.$#'
 			identifier: property.notFound
-			count: 34
+			count: 6
 			path: app/Models/Model_finanzas_facturacion.php
 
 		-

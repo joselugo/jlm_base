@@ -1,7 +1,6 @@
 <?php namespace App\Controllers;
 use App\Libraries\Class_seguridad;
 use App\Libraries\Class_cantidad_en_letras;
-use App\Models\Model_clientes;
 use App\Models\Model_selectores;
 use App\Models\Model_formatos;
 use App\Models\Model_sucursal;

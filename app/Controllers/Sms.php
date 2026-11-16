@@ -13,7 +13,6 @@ use SMSGatewayMe\Client\Model\CreateCallbackRequest;
 
 use App\Libraries\Class_seguridad;
 use App\Libraries\Class_permiso_sucursal;
-use App\Models\Model_clientes;
 use App\Models\Model_selectores;
 use App\Models\Model_configuracion;
 use App\Models\Model_log;
@@ -22,7 +21,6 @@ use App\Models\Model_sms;
 
 class Sms extends BaseController
 {
-  var $model_clientes;
   var $model_selectores;
   var $model_configuracion;
   var $model_log;
@@ -32,7 +30,6 @@ class Sms extends BaseController
 
   public function __construct()
   {
-    $this->model_clientes = new Model_clientes();
     $this->model_selectores = new Model_selectores();
     $this->model_configuracion = new Model_configuracion();
     $this->model_log = new Model_log();

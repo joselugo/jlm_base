@@ -18,7 +18,6 @@ use App\Models\Model_selectores;
 use App\Models\Model_configuracion;
 use App\Models\Model_log;
 use App\Models\Model_finanzas;
-use App\Models\Model_clientes;
 
 
 class Oxxo extends BaseController
@@ -30,13 +29,11 @@ class Oxxo extends BaseController
   var $permiso_sucursal;
   var $seguridad;
   var $finanzas;
-  var $model_clientes;
   var $api_key_conekta;
 
   public function __construct()
   {
     $this->model_oxxo = new Model_oxxo();
-    $this->model_clientes = new Model_clientes();
     $this->model_selectores = new Model_selectores();
     $this->model_configuracion = new Model_configuracion();
     $this->model_log = new Model_log();

@@ -247,15 +247,4 @@ class Class_permiso_sucursal
 	// Filtro para consultas de nodos: "server s JOIN tblsucursalesnodo t"
 	// (get_all_nodos_by_usuario). Antes usaba el alias "u", que no existe en esas
 	// consultas: la lista de nodos salía vacía (o error con DBDebug activo)
-	function get_permiso_sucursal_nodo($ids_sucursal)
-	{
-		if ($ids_sucursal == "%%") {
-			$this->string_permisos = "s.id>0";
-		} else {
-			$ids = array_map('intval', explode(",", $ids_sucursal));
-			$this->string_permisos = "t.idsucursal IN (" . implode(",", $ids) . ")";
-		}
-
-		return $this->string_permisos;
-	}
 }

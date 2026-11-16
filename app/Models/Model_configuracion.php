@@ -11,41 +11,6 @@ var $db1;
 
 
 
-    function get_cron_pantalla()
-    {
-        $builder = $this->db1->table('tblconfiguration');
-        $builder->where('setting','cron_pantalla');            
-         $query=$builder->get();
-        if($query != false){
-            $row=$query->getRow();
-            return $row->value;
-        }
-        else return false;
-    }
-
-     function get_cron_factura()
-    {
-        $builder = $this->db1->table('tblconfiguration');
-        $builder->where('setting','cron_factura');            
-         $query=$builder->get();
-        if($query != false){
-            $row=$query->getRow();
-            return $row->value;
-        }
-        else return false;
-    }
-
-     function get_cron_corte()
-    {
-        $builder = $this->db1->table('tblconfiguration');
-        $builder->where('setting','cron_corte');            
-         $query=$builder->get();
-        if($query != false){
-            $row=$query->getRow();
-            return $row->value;
-        }
-        else return false;
-    }
     public function get_configuracion(array $ids)
     {
         $builder = $this->db1->table('tblconfiguration');
@@ -117,14 +82,6 @@ var $db1;
         $builder = $this->db1->table('pasarelaotros');
         $builder->where('id', $id);
         return $builder->delete() ? true : false;
-    }
-    public function get_departamentos()
-    {
-        $builder = $this->db1->table('departamentos');
-        $builder->select('id,dp,dsp,maildp');
-        $builder->orderBy('id ASC');
-        $query = $builder->get();
-        return $query ? $query->getResult() : false;
     }
     public function get_sms()
     {

@@ -114,173 +114,6 @@
   var usuarios;
   var base_url = "<?= base_url(); ?>";
 
-  function delete_socio(id, t, n) {
-
-    var alsup = $.confirm({
-      theme: 'supervan',
-      draggable: false,
-      closeIcon: true,
-      animationBounce: 2.5,
-      escapeKey: false,
-      content: 'Esta seguro que desea eliminar al socio <br><b class="text-warning">#' + n + '</b><br> Los datos de los Usuarios serán eliminados junto a todas sus unidades registradas.<br>',
-      title: '<i class="far fa-question-circle fa-lg icodialog"></i> ELIMINAR',
-      buttons: {
-        Eliminar: {
-          text: '<i class="far fa-trash-alt"></i> Si, eliminar',
-          action: function() {
-            this.buttons.Eliminar.setText('<i class="fas fa-spinner fa-spin icodialog"></i> Procesando...');
-            this.buttons.Eliminar.disable();
-            $('.jconfirm-closeIcon').remove();
-            $.post(base_url + "Usuarios/delete_socio", {
-                id: id,
-                nombre: n,
-                action: "eliminar",
-                token: t
-              })
-              .done(function(data) {
-                alsup.close();
-                if (data == 'error') {
-                  alerta('error', data);
-                } else {
-                  alerta('exito', 'Socio eliminado correctamente');
-                  updateUsuarios();
-                }
-              });
-            return false;
-
-          }
-        }
-      }
-    });
-
-  }
-
-  function suspender_cliente(id, cliente) {
-    var alsup = $.confirm({
-      theme: 'supervan',
-      draggable: false,
-      closeIcon: true,
-      animationBounce: 2.5,
-      escapeKey: false,
-      content: 'Esta seguro que desea suspender al cliente <br><b class="text-warning">' + atob(cliente) + '</b>',
-      title: '<i class="far fa-question-circle fa-lg icodialog"></i> SUSPENDER',
-      buttons: {
-        Eliminar: {
-          text: '<i class="fas fa-ban icodialog"></i> Si, suspender',
-          action: function() {
-            this.buttons.Eliminar.setText('<i class="fas fa-spinner fa-spin icodialog"></i> Procesando...');
-            this.buttons.Eliminar.disable();
-            $('.jconfirm-closeIcon').remove();
-            $.post("clientes/suspender_cliente", {
-                idcliente: id
-              })
-              .done(function(data) {
-                alsup.close();
-                data = JSON.parse(data);
-                if (data.estado == 2) {
-                  alerta('error', 'Error al suspender al cliente.');
-                } else {
-                  if (data.mensaje != null) {
-                    alerta('warning', data.mensaje);
-                  } else {
-                    alerta('exito', 'Cliente suspendido correctamente');
-                  }
-                  updateusuarios();
-                }
-              });
-            return false;
-
-          }
-        }
-      }
-    });
-
-
-  }
-
-  function cambiarstatus(id, t, n, s, s1) {
-    var alsup = $.confirm({
-      theme: 'supervan',
-      draggable: false,
-      closeIcon: true,
-      animationBounce: 2.5,
-      escapeKey: false,
-      content: 'Esta seguro que desea cambiar el status del socio <br><b class="text-warning">' + n + '</b> a ' + s,
-      title: '<i class="far fa-question-circle fa-lg icodialog"></i>' + s1,
-      buttons: {
-        Eliminar: {
-          text: '<i class="fas fa-check icodialog"></i> Si, ' + s1,
-          action: function() {
-            this.buttons.Eliminar.setText('<i class="fas fa-spinner fa-spin icodialog"></i> Procesando...');
-            this.buttons.Eliminar.disable();
-            $('.jconfirm-closeIcon').remove();
-            $.post("usuarios/update_status", {
-                id: id,
-                token: t,
-                nombre: n,
-                status: s
-              })
-              .done(function(data) {
-                alsup.close();
-                if (data == 'error') {
-                  alerta('error', data);
-                } else {
-                  alerta('exito', 'Status de socio modificado correctamente');
-                  $('[data-toggle="popover"]').popover('toggle')
-                  updateusuarios();
-                }
-              });
-            return false;
-
-          }
-        }
-      }
-    });
-  }
-
-  function activar_cliente(id, cliente) {
-    var alsup = $.confirm({
-      theme: 'supervan',
-      draggable: false,
-      closeIcon: true,
-      animationBounce: 2.5,
-      escapeKey: false,
-      content: 'Esta seguro que desea Activar al cliente <br><b class="text-warning">' + atob(cliente) + '</b>',
-      title: '<i class="far fa-question-circle fa-lg icodialog"></i> ACTIVAR !',
-      buttons: {
-        Eliminar: {
-          text: '<i class="fas fa-check icodialog"></i> Si, Activar',
-          action: function() {
-            this.buttons.Eliminar.setText('<i class="fas fa-spinner fa-spin icodialog"></i> Procesando...');
-            this.buttons.Eliminar.disable();
-            $('.jconfirm-closeIcon').remove();
-            $.post("clientes/activar_cliente", {
-                idcliente: id,
-              })
-              .done(function(data) {
-                alsup.close();
-                data = JSON.parse(data);
-                if (data.estado == 2) {
-                  alerta('error', 'Error al activar al cliente.');
-                } else {
-                  if (data.mensaje != null) {
-                    alerta('warning', data.mensaje);
-                  } else {
-                    alerta('exito', 'Cliente activado correctamente');
-                  }
-                  updateusuarios();
-                }
-              });
-            return false;
-
-          }
-        }
-      }
-    });
-
-
-  }
-
   function delete_cliente(id, cliente) {
 
     var alsup = $.confirm({
@@ -289,7 +122,7 @@
       closeIcon: true,
       animationBounce: 2.5,
       escapeKey: false,
-      content: 'Esta seguro que desea eliminar al cliente <br><b class="text-warning">' + atob(cliente) + '</b><br> Los datos del clientes serán eliminados junto a todos sus servicios registrados(mikrotik).<br> Datos como facturas,pagos,trafico,ticket de soporte,etc serán conservados.<br><br><div class="form-group row"><label class="col-form-label col-md-7 text-right" style="color:#fff"><b>Eliminar todos los datos</b></label><div class="col-md-5 text-left"><label class="switch"><input class="chk" type="checkbox" name="removeall"><span class="slider round"></span></label></div></div>',
+      content: 'Esta seguro que desea eliminar al cliente <br><b class="text-warning">' + atob(cliente) + '</b><br> Los datos del cliente serán eliminados.<br> Sus facturas, pagos y saldos se conservan, salvo que marque la opción de abajo.<br><br><div class="form-group row"><label class="col-form-label col-md-7 text-right" style="color:#fff"><b>Eliminar todos los datos</b></label><div class="col-md-5 text-left"><label class="switch"><input class="chk" type="checkbox" name="removeall"><span class="slider round"></span></label></div></div>',
       title: '<i class="far fa-question-circle fa-lg icodialog"></i> ELIMINAR',
       buttons: {
         Eliminar: {
@@ -335,7 +168,7 @@
       closeIcon: true,
       animationBounce: 2.5,
       escapeKey: false,
-      content: 'Esta seguro que desea retirar al cliente <br><b class="text-warning">' + atob(cliente) + '</b><br> Todos los servicios del cliente serán eliminados del sistema y del Mikrotik.<br>Los Productos en calidad de comodato serán devueltos a almacén.<br><br><div class="form-group row"><label class="col-form-label col-md-7 text-right" style="color:#fff"><b>Eliminar registro de instalación</b></label><div class="col-md-5 text-left"><label class="switch"><input class="chk" type="checkbox" name="removeinstall"><span class="slider round"></span></label></div></div>',
+      content: 'Esta seguro que desea retirar al cliente <br><b class="text-warning">' + atob(cliente) + '</b><br>Los productos en calidad de comodato serán devueltos a almacén.',
       title: '<i class="far fa-question-circle fa-lg icodialog"></i> RETIRAR',
       buttons: {
         Eliminar: {
@@ -345,12 +178,12 @@
             this.buttons.Eliminar.disable();
             $('.jconfirm-closeIcon').remove();
             $.post("clientes/retirar_cliente", {
-                idcliente: id,
-                all: $('*[name="removeinstall"]').is(':checked')
+                idcliente: id
               })
               .done(function(data) {
                 alsup.close();
-                if (data == 2) {
+                data = JSON.parse(data);
+                if (data.estado == 2) {
                   alerta('error', 'Error al retirar al cliente.');
                 } else {
                   alerta('exito', 'Cliente retirado correctamente');

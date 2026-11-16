@@ -32,8 +32,8 @@ class SucursalFilter implements FilterInterface
      * "controlador/metodo" (minúsculas) => [parámetro => tipo].
      * Tipos: cliente, factura, instalacion, cotizacion, evento.
      *
-     * instalacion protege rutas heredadas del ISP en Clientes que siguen respondiendo por URL
-     * aunque no estén en el menú; se retira en F2-0a5 junto con la tabla instalaciones.
+     * instalacion protegía rutas heredadas del ISP en Clientes; se quedó sin rutas en F2-0a4 (se
+     * borraron) y el tipo se retira en F2-0a5 junto con la tabla instalaciones.
      * (El tipo servicio se retiró en F2-0a2: quedó sin rutas al borrar Herramientas en F2-0a1.)
      */
     private const POR_RUTA = [
@@ -43,44 +43,15 @@ class SucursalFilter implements FilterInterface
         'clientes/get_documentos_json' => ['id' => 'cliente'],
         'clientes/get_log_json' => ['id' => 'cliente'],
         'clientes/log_cliente' => ['id' => 'cliente'],
-        'clientes/get_servicios_json' => ['id' => 'cliente'],
-        'clientes/get_serviciosvoip_json' => ['id' => 'cliente'],
-        'clientes/servicios_cliente' => ['id' => 'cliente'],
-        'clientes/get_tickets_record' => ['id' => 'cliente'],
-        'clientes/ticket_cliente' => ['id' => 'cliente'],
-        'clientes/herramientas' => ['id' => 'cliente'],
         'clientes/nav_email_sms' => ['id' => 'cliente'],
         'clientes/new_message' => ['id' => 'cliente'],
         'clientes/nuevo_mensaje_cliente' => ['id' => 'cliente'],
         'clientes/modal_new_nota' => ['id' => 'cliente'],
-        'clientes/modal_nuevo_servicio' => ['id' => 'cliente'],
-        'clientes/popover' => ['id' => 'cliente'],
-        'clientes_facturacion/home' => ['id' => 'cliente'],
-        'clientes_facturacion/configuracion' => ['id' => 'cliente'],
-        'clientes_facturacion/facturas' => ['id' => 'cliente'],
-        'clientes_facturacion/saldos' => ['id' => 'cliente'],
-        'clientes_facturacion/transacciones' => ['id' => 'cliente'],
-        'clientes_facturacion/modal_new_factura_libre' => ['id' => 'cliente'],
-        'clientes_facturacion/modal_new_factura_servicio' => ['id' => 'cliente'],
         'finanzas/addpago' => ['id' => 'cliente'],
         // Facturas
         'finanzas/factura_pdf' => ['fc' => 'factura'],
         'finanzas/transacciones' => ['id' => 'factura'],
         'finanzas/viewuser' => ['id' => 'factura'],
-        'clientes_facturacion/ver_factura' => ['id' => 'factura'],
-        // Instalaciones
-        'clientes/add_materials' => ['id' => 'instalacion'],
-        'clientes/instalaciones_a' => ['id' => 'instalacion'],
-        'clientes/instalaciones_p' => ['id' => 'instalacion'],
-        'clientes/to_print' => ['id' => 'instalacion'],
-        'clientes/edit_instalacion' => ['id' => 'instalacion'],
-        'clientes/update_install' => ['id' => 'instalacion'],
-        'clientes/update_preinstall' => ['id' => 'instalacion'],
-        'clientes/update_pre_install' => ['id' => 'instalacion'],
-        'clientes/save_update_install' => ['id' => 'instalacion'],
-        'clientes/nuevo_cliente_pre' => ['id' => 'instalacion'],
-        'clientes/delete_instalacion' => ['id' => 'instalacion'],
-        'clientes/delete_install' => ['id' => 'instalacion'],
         // Cotizaciones
         'cotizaciones/acepcot' => ['id' => 'cotizacion'],
         'cotizaciones/deletecot' => ['id' => 'cotizacion'],

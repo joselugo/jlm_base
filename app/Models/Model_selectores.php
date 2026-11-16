@@ -16,19 +16,6 @@ class Model_selectores extends Model
 
 
 
-    function get_all_servicios_by_cliente($id_cliente)
-    {
-        $builder = $this->db1->table('tblservicios t');
-        $builder->select('t.*,p.*,s.nodo as server,t.id as id_servicio');
-        $builder->join('perfiles p', 'p.id = t.idperfil');
-        $builder->join('server s', 's.id = t.nodo');
-        $builder->where('t.idcliente', $id_cliente);
-        $builder->orderBy('t.id DESC');
-        $query = $builder->get();
-        if ($query != false) return $query->getResult();
-        else return false;
-    }
-
     function get_all_socios($permiso)
     {
         $builder = $this->db1->table('socios so');
@@ -253,24 +240,6 @@ class Model_selectores extends Model
         }
     }
 
-    function get_all_zonas()
-    {
-        $builder = $this->db1->table('zonas');
-        $builder->select('*');
-        $builder->orderBy('zona', 'ASC');
-        $query = $builder->get();
-        if ($query != false) {
-            $row = $query->getResult();
-            $option = "";
-            foreach ($row as $items) {
-                $option .= "<option value='" . $items->id . "'>" . $items->zona . "</option>";
-            }
-            return $option;
-        } else {
-            return false;
-        }
-    }
-
     function get_all_pasarelas()
     {
         $builder = $this->db1->table('pasarelaotros');
@@ -343,22 +312,6 @@ class Model_selectores extends Model
         }
     }
 
-    function get_departamentos()
-    {
-        $builder = $this->db1->table('departamentos');
-        $builder->select('id,dp');
-        $query = $builder->get();
-        if ($query != false) {
-            $row = $query->getResult();
-            $option = "";
-            foreach ($row as $items) {
-                $option .= "<option value='" . $items->id . "'>" . $items->dp . "</option>";
-            }
-            return $option;
-        } else {
-            return false;
-        }
-    }
     function get_usuarios()
     {
         $builder = $this->db1->table('login');
@@ -469,108 +422,6 @@ class Model_selectores extends Model
             return false;
         }
     }
-    function get_all_nodos_by_usuario($where)
-    {
-        $builder = $this->db1->table('server s');
-        $builder->select('s.id,s.nodo');
-        $builder->join('tblsucursalesnodo t', 't.idnodo=s.id');
-        $builder->where($where);
-        $builder->orderBy('s.id', 'ASC');
-        $query = $builder->get();
-        if ($query != false) {
-            $row = $query->getResult();
-            $option = "";
-            foreach ($row as $items) {
-                $option .= "<option value='" . $items->id . "'>" . $items->nodo . "</option>";
-            }
-            return $option;
-        } else {
-            return false;
-        }
-    }
-
-    function get_all_antenas_amisoras()
-    {
-        $builder = $this->db1->table('emisores e');
-        $builder->select('id,nombre');
-        $builder->orderBy('e.id', 'ASC');
-        $query = $builder->get();
-        if ($query != false) {
-            $row = $query->getResult();
-            $option = "";
-            foreach ($row as $items) {
-                $option .= "<option value='" . $items->id . "'>" . $items->nombre . "</option>";
-            }
-            return $option;
-        } else {
-            return false;
-        }
-    }
-
-    public function get_planes_by_nodo($nodo)
-    {
-        $builder = $this->db1->table('perfiles');
-        $builder->select('id,plan,costo,descripcion');
-        $builder->where('id_mikrotik', $nodo);
-        $builder->orWhere('id_mikrotik', "%%");
-        $builder->orWhere('SUBSTRING_INDEX(id_mikrotik, ",",1)', $nodo);
-        $builder->orWhere('SUBSTRING_INDEX(id_mikrotik, ",",-1)', $nodo);
-        $builder->orLike('id_mikrotik', "%,$nodo,");
-        $builder->orderBy('id ASC');
-        $query = $builder->get();
-        if ($query != false) {
-            $row = $query->getResult();
-            $option = "<option></option>";
-            foreach ($row as $items) {
-                $descripcion = $items->descripcion;
-                $plan = $items->plan;
-                $costo = $items->costo;
-                $id = $items->id;
-                $option .= "<option value='" . $id . "' data-costo='" . $costo . "' data-descripcion='" . $descripcion . "'>$plan</option>";
-            }
-            return $option;
-        } else {
-            return false;
-        }
-    }
-    public function get_perfiles_void()
-    {
-        $builder = $this->db1->table('perfilesvoip');
-        $builder->select('id,costo,descripcion,plan');
-        $builder->orderBy('id ASC');
-        $query = $builder->get();
-        if ($query != false) {
-            $row = $query->getResult();
-            $option = "";
-            foreach ($row as $items) {
-
-                $option .= "<option value=\"$items->id\" data-costo=\"$items->costo\" data-descripcion=\"$items->descripcion\">$items->plan</option>";
-            }
-            return $option;
-        } else {
-            return false;
-        }
-    }
-    public function get_nodos_por_sucursal($idsucursal)
-    {
-        $builder = $this->db1->table('tblsucursalesnodo t');
-        $builder->select('s.id,s.nodo');
-        $builder->where('t.idsucursal', $idsucursal);
-        $builder->join('server s', 's.id=t.idnodo');
-        $builder->orderBy('id ASC');
-        $query = $builder->get();
-        if ($query != false) {
-            $row = $query->getResult();
-            $option = "<option></option>";
-            foreach ($row as $items) {
-                $option .= "<option value='" . $items->id . "'>" . $items->nodo . "</option>";
-            }
-            return $option;
-        } else {
-            return false;
-        }
-    }
-
     public function get_productos_permiso_suscursal($idcategoria, $where)
     {
         $builder = $this->db1->table('almacen a');

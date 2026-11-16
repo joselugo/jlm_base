@@ -13,10 +13,6 @@
         "firebase/php-jwt": "^7.2",
         "mpdf/mpdf": "^8.3",
         "mpdf/qrcode": "^1.2",
-        "pear2/cache_shm": "@beta",
-        "pear2/console_color": "@beta",
-        "pear2/net_routeros": "1.0.0b6@beta",
-        "pear2/net_transmitter": "@beta",
         "phpoffice/phpspreadsheet": "^5.10",
         "phpseclib/phpseclib": "^3.0"
     },

@@ -22,15 +22,9 @@
             <li class="nav-item prev-button" style=""><a href="javascript:;" data-click="prev-tab" class="nav-link text-success"><i class="fa fa-arrow-left"></i></a></li>
 
             <li class="nav-item"><a href="#nav-tab-1" data-toggle="tab" data-url="" class="nav-link active"><i class="fa fa-info-circle"></i> Resumen</a></li>
-            <li class="nav-item"><a href="#nav-tab-2" data-toggle="tab" data-url="clientes/servicios_cliente?action=data_servicio&amp;id=<?= $id ?>&amp;token=<?= $_SESSION['token8291'] ?>" class="nav-link"><i class="fa fa-shopping-cart"></i> Servicios</a></li>
-            <li class="nav-item"><a href="#nav-tab-7" data-toggle="tab" data-url="clientes_facturacion/home?id=<?= $id ?>" class="nav-link"><i class="fa fa-hand-holding-usd"></i> Facturacion</a></li>
             <li class="nav-item"><a href="#nav-tab-8" data-toggle="tab" data-url="clientes/nav_email_sms?id=<?= $id ?>" class="nav-link"><i class="far fa-envelope"></i> Email & SMS</a></li>
-           <!-- <li class="nav-item"><a href="#nav-tab-9" data-toggle="tab" data-url="clientes/documentos_cliente?action=data_log&amp;id=<?= $id ?>" class="nav-link"><i class="fa fa-file-pdf"></i> Documentos & notas</a></li>
-            <li class="nav-item"><a href="#nav-tab-6" data-toggle="tab" data-url="clientes/ticket_cliente?id=<?= $id ?>" class="nav-link"><i class="fa fa-life-ring"></i> Tickets</a></li>
-            <li class="nav-item"><a href="#nav-tab-4" data-toggle="tab" data-url="estadisticas/home?idcliente=<?= $id ?>" class="nav-link"><i class="far fa-chart-bar"></i> Estadisticas</a></li>-->
+           <!-- <li class="nav-item"><a href="#nav-tab-9" data-toggle="tab" data-url="clientes/documentos_cliente?action=data_log&amp;id=<?= $id ?>" class="nav-link"><i class="fa fa-file-pdf"></i> Documentos & notas</a></li>-->
             <li class="nav-item"><a href="#nav-tab-3" data-toggle="tab" data-url="clientes/log_cliente?action=data_log&amp;id=<?= $id ?>" class="nav-link"><i class="fa fa-cogs"></i> Log</a></li>
-
-           <!-- <li class="nav-item"><a data-pos="bottom" data-ajaxpopup="<?= base_url() ?>clientes/herramientas?action=tool&amp;id=<?= $id ?>" class="nav-link" style="cursor: pointer"><i class="fas fa-wrench fa-lg"></i></a></li>-->
 
             <style type="text/css">
               .popover {
@@ -127,34 +121,6 @@
                     <div class="form-control dv-state-user" style="border: none;">
                       <?= $estatus ?>
                     </div>
-                    <?php if ($estado == "RETIRADO") : ?>
-                      <div class="m-t-4 text-warning">Fecha de retiro <?= $fecha_retirado; ?></div>
-                      <div class="table-responsive">
-                        <button type="button" class="btn btn-sm btn-primary" onclick="$('.servretirados').slideToggle()">Ver servicios retirados</button>
-                        <table class="table table-bordered m-t-10 servretirados" style="display: none;">
-                          <thead>
-                            <tr>
-                              <th nowrap="">IP</th>
-                              <th nowrap="">MAC</th>
-                              <th nowrap="">ID servicio</th>
-                              <th nowrap="">Contraseña</th>
-                              <th nowrap="">Direccion</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            <?php foreach ($data_retirado as $key => $datos) : ?>
-                              <tr>
-                                <td><?= $datos->ip; ?></td>
-                                <td><?= $datos->mac; ?></td>
-                                <td><?= $datos->id; ?></td>
-                                <td><?= $datos->pass_ubnt; ?></td>
-                                <td><?= $datos->direccion; ?></td>
-                              </tr>
-                            <?php endforeach; ?>
-                          </tbody>
-                        </table>
-                      </div>
-                    <?php endif; ?>
                   </div>
                 </div>
 
@@ -241,28 +207,7 @@
                
 
 
-                <legend class="m-t-15 m-b-15 p-l-5"><i class="fas fa-angle-double-right"></i> Resumen Notificaciones</legend>
-
-                <div class="col-lg-6" style="padding-left: 5px;padding-right: 5px;float: left;">
-                  <div class="btn infouserdara" style="background-color: #2296f3;"><i class="far fa-calendar"></i>
-                    <h4><?= $dia_pago ?></h4><small>Día de Pago</small>
-                  </div>
-                </div>
-
-                <div class="col-lg-6" style="padding-left: 5px;padding-right: 5px;float: left;">
-                  <div class="btn infouserdara" style="background-color: #f3a122;"><i class="far fa-envelope"></i>
-                    <h4><?= $dia_crear ?> <small><?= $hora_factura ?></small></h4><small>Crear &amp; Enviar Factura</small>
-                  </div>
-                </div>
-
-                <div class="col-lg-6" style="padding-left: 5px;padding-right: 5px;float: left;">
-                  <div class="btn infouserdara" style="background-color: #0aab96;"><i class="fa fa-desktop"></i>
-                    <h4><?= $dia_aviso ?> <small><?= $hora_pantalla ?></small></h4><small>Aviso en pantalla</small>
-                  </div>
-                </div>
-
-
-            
+                <legend class="m-t-15 m-b-15 p-l-5"><i class="fas fa-angle-double-right"></i> Resumen</legend>
 
                 <div class="col-lg-6" style="padding-left: 5px;padding-right: 5px;float: left;">
                   <div class="btn infouserdara" style="background-color: #1a6eb9;"><i class="far fa-credit-card"></i>
@@ -288,22 +233,7 @@
 
         </div>
 
-        <div class="tab-pane" id="nav-tab-2">
-        </div>
-
         <div class="tab-pane" id="nav-tab-3">
-        </div>
-
-        <div class="tab-pane" id="nav-tab-4">
-        </div>
-
-        <div class="tab-pane" id="nav-tab-5">
-        </div>
-
-        <div class="tab-pane" id="nav-tab-6">
-        </div>
-
-        <div class="tab-pane" id="nav-tab-7">
         </div>
 
         <div class="tab-pane" id="nav-tab-8">
@@ -333,20 +263,3 @@
   })
 </script>
 <!-- ================== END PAGE LEVEL JS ================== -->
-
-
-
-<div class="modal" id="modal-tool2" role="dialog" style="padding-right: 17px;" data-backdrop="static" data-keyboard="false">
-  <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Modem cliente</h5>
-        <button type="button" class="close" data-dismiss="modal" aria-hidden="true"><i class="fa fa-times" aria-hidden="true"></i></button>
-      </div>
-      <div class="modal-body">
-
-      </div>
-    </div>
-
-  </div>
-</div>

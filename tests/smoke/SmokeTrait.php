@@ -264,6 +264,7 @@ trait SmokeTrait
             "DELETE FROM cotizaciones_items WHERE idcotizacion IN (SELECT id FROM ($cot) x)",
             "DELETE FROM cotizaciones WHERE nombres $p",
             "DELETE FROM logsistema WHERE idcliente IN ($cli) OR operador IN ($ope) OR log $p",
+            "DELETE FROM notas WHERE idcliente IN ($cli)",
             "DELETE FROM usuarios2 WHERE nombre $p",
             "DELETE FROM login_permiso WHERE id_usuario IN ($ope)",
             "DELETE FROM login WHERE username $p",

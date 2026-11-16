@@ -19,22 +19,23 @@ var $db1;
     if($query != false) return $query->getResult();
     else return false;
   }
-   public function get_all_log_by_clientes($id,$where)
+  /**
+   * Bitácora de un cliente (pestaña Log de la ficha). F2-0a4 (D5): reemplaza a get_all_log_by_clientes,
+   * que hacía INNER JOIN a tblservicios (un cliente sin servicio no tenía bitácora) y recibía un WHERE
+   * armado aparte. Filtra por la sucursal del cliente con FiltroSucursal.
+   */
+  public function get_log_cliente(int $idcliente): array
   {
-
     $builder = $this->db1->table('logsistema l');
-    $builder->select('l.*,lo.username,u.nombre nombrecliente');
-    $builder->join("usuarios2 u","u.id=l.idcliente");
-    $builder->join("tblservicios t","t.idcliente=l.idcliente");
-     $builder->join("login lo","l.operador=lo.id");
-    $builder->where($where);
-    $builder->where("l.idcliente",$id);
-    $builder->orderBy('l.id', "DESC");
-    $query=$builder->get();
-    if($query != false) return $query->getResult();
-    else return false;
+    $builder->select('l.id, l.log, l.fechalog, lo.username, u.nombre nombrecliente');
+    $builder->join('usuarios2 u', 'u.id = l.idcliente');
+    $builder->join('login lo', 'lo.id = l.operador', 'left');
+    \App\Libraries\FiltroSucursal::aplicar($builder, 'u.sucursal');
+    $builder->where('l.idcliente', $idcliente);
+    $builder->orderBy('l.id', 'DESC');
+    $query = $builder->get();
+    return $query ? $query->getResult() : [];
   }
-
 
     public  function insert_log($id_cliente,$tipo,$log,$username){
        date_default_timezone_set('America/Mexico_City');

@@ -71,6 +71,7 @@ q "DELETE FROM eventos_paquetes WHERE nombre $P; DELETE FROM eventos_servicios W
    DELETE FROM saldos WHERE idorigen IN (SELECT id FROM facturas WHERE idcliente IN ($CLI)); DELETE FROM facturas WHERE idcliente IN ($CLI);
    DELETE FROM calendar WHERE title $P; DELETE FROM gastos WHERE descripcion $P; DELETE FROM cotizaciones_items WHERE idcotizacion IN (SELECT id FROM (SELECT id FROM cotizaciones WHERE nombres $P) x);
    DELETE FROM cotizaciones WHERE nombres $P; DELETE FROM logsistema WHERE idcliente IN ($CLI) OR operador IN ($OPE) OR log $P;
+   DELETE FROM notas WHERE idcliente IN ($CLI);
    DELETE FROM usuarios2 WHERE nombre $P; DELETE FROM login_permiso WHERE id_usuario IN ($OPE); DELETE FROM login WHERE username $P;
    DELETE FROM sucursal WHERE sucursal $P;"
 
