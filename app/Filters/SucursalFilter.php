@@ -30,11 +30,10 @@ class SucursalFilter implements FilterInterface
 
     /**
      * "controlador/metodo" (minúsculas) => [parámetro => tipo].
-     * Tipos: cliente, factura, instalacion, cotizacion, evento.
+     * Tipos: cliente, factura, cotizacion, evento.
      *
-     * instalacion protegía rutas heredadas del ISP en Clientes; se quedó sin rutas en F2-0a4 (se
-     * borraron) y el tipo se retira en F2-0a5 junto con la tabla instalaciones.
-     * (El tipo servicio se retiró en F2-0a2: quedó sin rutas al borrar Herramientas en F2-0a1.)
+     * (Retirados: servicio en F2-0a2, al quedar sin rutas tras borrar Herramientas en F2-0a1;
+     * instalacion en F2-0a5, sin rutas desde F2-0a4 y junto con la tabla instalaciones.)
      */
     private const POR_RUTA = [
         // Ficha y pestañas del cliente: "id" es el cliente
@@ -94,7 +93,6 @@ class SucursalFilter implements FilterInterface
         $fila = match ($tipo) {
             'cliente'     => $db->table('usuarios2')->select('sucursal')->where('id', $id)->get()->getRow(),
             'factura'     => $db->table('facturas f')->select('u.sucursal')->join('usuarios2 u', 'u.id = f.idcliente')->where('f.id', $id)->get()->getRow(),
-            'instalacion' => $db->table('instalaciones')->select('sucursal')->where('id', $id)->get()->getRow(),
             'cotizacion'  => $db->table('cotizaciones')->select('sucursal')->where('id', $id)->get()->getRow(),
             'evento'      => $db->table('eventos')->select('sucursal')->where('id', $id)->get()->getRow(),
             default       => null,

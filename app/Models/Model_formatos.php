@@ -142,14 +142,4 @@ class Model_formatos extends Model{
   return $query ? $query->getResult() : false;
   }
 
-public function get_formato_install($idsucursal)
-  {
-    $builder = $this->db1->table('formatos');
-    $builder->select('*');
-    $builder->where('tipoaviso', 'instalacion');
-    $builder->where('idsucursal', $idsucursal);
-    $query = $builder->get();
-    return $query ? $query->getResult() : false;
-  }
-
 }

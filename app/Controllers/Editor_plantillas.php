@@ -194,7 +194,8 @@ class Editor_plantillas extends BaseController
     $ejemplo += \App\Libraries\CamposPlantilla::valores($html, $sucursal); // {sucursal_*}, {config_*}
     $html = strtr($html, $ejemplo);
 
-    $documentos = ['factura', 'recibo', 'recibopos', 'recibopos80', 'instalacion', 'contrato', 'afip', 'dian', 'publicidad'];
+    // F2-0a5 (N85): sin las plantillas ISP contrato, afip, dian e instalacion (borradas de formatos).
+    $documentos = ['factura', 'recibo', 'recibopos', 'recibopos80', 'publicidad'];
     if (!in_array($formato->tipoaviso, $documentos, true)) {
       return $this->response->setContentType('text/html')->setBody($html);
     }

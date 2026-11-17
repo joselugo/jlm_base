@@ -30,12 +30,19 @@ final class SmokeA4Test extends CIUnitTestCase
         }
     }
 
-    /** @return array<string, int> */
+    /**
+     * Filas de cada tabla ISP, o "no existe" (desde F2-0a5 las tres se borraron: N84).
+     *
+     * @return array<string, int|string>
+     */
     private function conteoIsp(): array
     {
         $db = db_connect();
 
-        return array_combine(self::TABLAS_ISP, array_map(static fn ($t) => $db->table($t)->countAllResults(), self::TABLAS_ISP));
+        return array_combine(self::TABLAS_ISP, array_map(
+            static fn ($t) => $db->tableExists($t, false) ? $db->table($t)->countAllResults() : 'no existe',
+            self::TABLAS_ISP
+        ));
     }
 
     private function operadorAdmin(): int

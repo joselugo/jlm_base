@@ -513,7 +513,9 @@ class Ajustes extends BaseController
   public function facturacion()
   {
     if ($this->seguridad->Acceso('CONFIG_FACTURACION', 'LECTURA', $_SESSION['id_usuario8291'])) {
-      $ids = array(29, 62, 19, 12, 38, 35, 90, 43, 45, 63, 53, 107); // F2-0a2: sin reconexión, facturar suspendidos ni SMS al suspender (ISP)
+      // F2-0a2: sin reconexión, facturar suspendidos ni SMS al suspender (ISP).
+      // F2-0a5: sin mora_cliente (35) ni mora_texto (90): solo los aplicaba el cron de facturación ISP.
+      $ids = array(29, 62, 19, 12, 38, 43, 45, 63, 53, 107);
       $config = $this->model_configuracion->get_configuracion_name($ids);
       if ($config) {
         $data['config'] = $config;
@@ -532,16 +534,15 @@ class Ajustes extends BaseController
       $currency = $this->request->getPost('ajuste[currency]');
       $nfacturalegal = $this->request->getPost('ajuste[nfacturalegal]');
       $optlegal = $this->request->getPost('ajuste[optlegal]');
-      $mora_cliente = $this->request->getPost('ajuste[mora_cliente]');
-      $mora_cliente = $this->request->getPost('ajuste[mora_cliente]');
-      $mora_texto = $this->request->getPost('ajuste[mora_texto]');
       $pdf_generado = $this->request->getPost('ajuste[pdf_generado]');
       $send_pagado = $this->request->getPost('ajuste[send_pagado]');
       $send_recibo = $this->request->getPost('ajuste[send_recibo]');
       $valida_pago = $this->request->getPost('ajuste[valida_pago]');
       $sms_alpagar = $this->request->getPost('ajuste[sms_alpagar]');
       $data = array();
-      $ids = array(29, 62, 19, 12, 38, 35, 90, 43, 45, 63, 53, 107); // F2-0a2: sin reconexión, facturar suspendidos ni SMS al suspender (ISP)
+      // F2-0a2: sin reconexión, facturar suspendidos ni SMS al suspender (ISP).
+      // F2-0a5: sin mora_cliente (35) ni mora_texto (90): solo los aplicaba el cron de facturación ISP.
+      $ids = array(29, 62, 19, 12, 38, 43, 45, 63, 53, 107);
       $data[] = [
         'id' => 29,
         'value' => $moneda_letra
@@ -561,14 +562,6 @@ class Ajustes extends BaseController
       $data[] = [
         'id' => 38,
         'value' => $optlegal
-      ];
-      $data[] = [
-        'id' => 35,
-        'value' => $mora_cliente
-      ];
-      $data[] = [
-        'id' => 90,
-        'value' => $mora_texto
       ];
       $data[] = [
         'id' => 43,

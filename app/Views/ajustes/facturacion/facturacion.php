@@ -100,21 +100,6 @@
             </div>
 
 
-            <div class="form-group row">
-              <label class="col-form-label col-md-4">Mora <i class="far fa-question-circle fa-lg" style="cursor:pointer" data-toggle="tooltip" data-placement="top" title="" data-original-title="Puede indicar el monto de mora por vencimiento (1 día despues del vencimiento de la factura) indicando un monto fijo o un porcentaje(Ejm: 5%)."></i></label>
-              <div class="col-md-8">
-                <input type="hidden" name="ajuste[mora_cliente]">
-                <input type="text" pattern="[0-9]+(\.[0-9]{0,2})?%?" class="form-control" name="ajuste[mora_cliente]" value="<?= $config['mora_cliente']; ?>">
-              </div>
-            </div>
-
-            <div class="form-group row">
-              <label class="col-form-label col-md-4">Texto mora <i class="far fa-question-circle fa-lg" style="cursor:pointer" data-toggle="tooltip" data-placement="top" title="" data-original-title="Inidique el concepto con el cual será agregado en la factura del cliente."></i></label>
-              <div class="col-md-8">
-                <input type="text" required class="form-control" name="ajuste[mora_texto]" value="<?= $config['mora_texto']; ?>" placeholder="Mora factura vencida">
-              </div>
-            </div>
-
 
 
             <div class="form-group row">
