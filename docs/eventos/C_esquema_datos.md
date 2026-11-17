@@ -255,7 +255,7 @@ login ─< eventos (id_responsable, creado_por), eventos_seguimientos (id_usuari
 
 ---
 
-## Pendientes por fase (actualizado tras F2-0a4, commit `1221486`)
+## Pendientes por fase (actualizado tras F2-0a5, commit `4514e08`)
 
 Inventario de qué queda como base reutilizable y qué es de Eventos: `docs/eventos/BASE_LIMPIA.md`.
 
@@ -346,26 +346,35 @@ Detalle en `docs/eventos/D_barrido_only_full_group_by.md`. Se ejecutaron todas l
 
 - `Clientes::dowload_doc` ya estaba roto antes de a4: usa `$this->model_socios` y `$this->permiso_sindicato`, que no existen. La pestaña Documentos de la ficha está comentada desde antes de F2. Arreglar al habilitar documentos.
 - `retirar_cliente` no tiene botón en la lista: la función JS existe pero nada la llama. Engancharla al adaptar la ficha.
-- Ficha: datos privados (`tbldatauserprivate`: Netflix, cámaras, cableado, WISP...) siguen leyéndose y mostrándose. Decidir con a5 (ver conflicto abajo).
+- Ficha: datos privados (`tbldatauserprivate`: Netflix, cámaras, cableado, WISP...) siguen leyéndose y mostrándose. a5 conservó la tabla como [BASE]; en F2-1 se decide qué campos sirven a Eventos.
+- `usuarios` (D2, se conservó en a5): `Bdatabase::new_campo`/`delete_campo` hacen `ALTER TABLE usuarios`, aunque la pantalla lista los campos de `usuarios2` (defecto previo). Decidir con los campos personalizados del cliente y, si deja de usarse, borrar la tabla.
 - Aplicar el stash `F2-wip Eventos_clientes` con su mini-inventario.
+
+### F2-2 · Servicios
+
+- `tmpfactura` y `alquileres` (D1, se conservaron en a5): su único uso vivo es `Model_servicios::get_productos_otros` (6 subconsultas), llamado desde `Servicios::index` (Personalizado). Quitar el uso y borrar las 2 tablas.
+
+### Fase de Almacén
+
+- `almacen.mac_producto` (D3, se conservó en a5): uso vivo en el formulario, el listado y la importación CSV de Almacén, `Model_finanzas:233` y `Model_selectores:362/440`. Quitar los usos y la columna (queda `serial_producto`).
 
 ### Fase SMS
 
 - `Model_sms::get_all_log_by_clientes`: duplicado sin llamadores (une `tblservicios`). Borrar al tocar SMS.
 
-### F2-0a5 · Migración de tablas ISP
+### [BASE] Hecho en F2-0a5 (`4514e08`) · Tablas y configuración ISP
 
-- **Tablas:** las 19 de D9 (`server`, `emisores`, `ipv4`, `traficodata`, `tblsucursalesnodo`, `tblservicios`, `tblserviciosvoip`, `perfiles`, `perfilesvoip`, `tbldatauserprivate`, `geocercas`, `alquileres`, `instalaciones`, `materiales`, `ticket`, `soporte`, `departamentos`, `tblavisouser`, `afip`) + `tmpfactura`, `zonas`, `credito`, `tipodocumento`, `usuarios`, `agenda`.
-- **Columna:** `almacen.mac_producto`.
-- **Ajustes de `tblconfiguration` (28):** `afip_*` (9), `openfactura_*` (8), `cron_corte`, `notificacion_nodo`, `reconexion_cliente`, `reconexion_texto`, `tipo_reconexion`, `sms_suspendido`, `tokenssh`, `vpnssh` y **`facturacontinua` (id 55)**.
-- **`calendar_tipos`:** Instalación, Mantenimiento, Soporte, Desinstalación, Migración (se queda "Evento").
-- **Plantillas ISP:** `afip`, `dian`, `avisocorte`, `avisopantalla`, `avisosms`, `avisosms2`, `avisosms3`, `smscorte`, `tlfactura`, `tlnotificacion`, `instalacion`, `contrato`, `smsbienvenida`; `down()` las reinserta desde snapshot embebido.
-- **Permisos ISP:** `activo = 0` (no se borran filas). Tras a4 quedan sin uso en código, además de los ya inactivos: `CLIENTE_CONFIGURACION`, `CREAR_Y_ELIMINAR_SALDOS` (eran de `Clientes_facturacion`), `CAMBIOS_MASIVOS`, `RUTAS`; `ZONAS` solo aparece en `Class_seguridad`. Confirmar en el plan de a5.
-- **`SucursalFilter`:** retirar el tipo `instalacion` (desde a4 no tiene rutas).
-- **Conflictos a resolver en el plan de a5** (la lista de tablas de arriba choca con código que sigue vivo):
-  - `tbldatauserprivate`: la usan `Model_clientes::get_user_private`, `check_folio_tabla_private`, `insert_cliente_private`, `update_cliente_private` (ficha y edición).
-  - `tipodocumento` (3 filas): la usan los documentos del cliente (`Model_clientes::get_tipodocumento`, `get_documentos_by_cliente`, `Model_selectores::get_all_tipo_documentos`).
-  - `agenda` (4 filas, sin uso en código): `BASE_LIMPIA.md` la marca como [BASE].
+Migración `2026-11-16-100000_LimpiezaTelecomA5` (batch 5). `down()` recrea las tablas vacías con su `SHOW CREATE TABLE` literal y reinserta ajustes, plantillas y tipos con su id original. Probada con `up → rollback → up` sobre `jlm_base`: tras el rollback, `CHECKSUM` de `tblconfiguration`, `formatos`, `calendar_tipos` y `permiso` igual al previo y 20/20 DDL iguales. Respaldo previo `writable/backups/a5_20261116_232955/` (24 dumps), restaurado y verificado en una base temporal.
+
+- **[ISP] Tablas borradas (20):** `server`, `emisores`, `ipv4`, `traficodata`, `tblsucursalesnodo`, `tblservicios`, `tblserviciosvoip`, `perfiles`, `perfilesvoip`, `geocercas`, `instalaciones`, `materiales`, `ticket`, `soporte`, `departamentos`, `tblavisouser`, `afip`, `zonas`, `credito`, `agenda`. Todas tenían 0 filas salvo `agenda` (4 filas, copia de los tipos ISP de `calendar_tipos`, sin uso en código).
+- **[BASE] Tablas conservadas:** `tbldatauserprivate` (ficha del cliente, se revisa en F2-1), `tipodocumento` (documentos del cliente), `cloud` (Ajustes > Cloud), `mail` (bitácora de correos, System), `meses` (catálogo), `fecha_egresos_pagos` (solo la usan funciones muertas de `Model_calendario` → F3).
+- **[BASE] temporales (con fase destino):** `tmpfactura` y `alquileres` → F2-2 (D1); `usuarios` → F2-1 (D2); columna `almacen.mac_producto` → fase de Almacén (D3).
+- **[ISP] Ajustes borrados (39):** `afip_*` (9), `openfactura_*` (12), ciclo ISP (`reconexion_cliente`, `notificacion_nodo`, `tipo_reconexion`, `facturacontinua`, `cron_corte`, `sms_suspendido`, `vpnssh`, `tokenssh`, `reconexion_texto`), crons ISP (`cron_pantalla`, `cron_pago1`–`cron_pago3`, `cron_factura`, `cron_comprime_trafico`), `mora_cliente` y `mora_texto` (D4; se quitaron de Ajustes > Facturación) y `vpnweb` (D5). Se conservan `sms_alpagar` (sin consumidor hoy → F6) y `cron_backup`.
+- **[ISP] Plantillas borradas:** 13 `tipoaviso` (16 filas; `instalacion` tenía 4). Snapshot comprimido con SHA-1 en la migración.
+- **[ISP] `calendar_tipos` borrados:** Instalación (1), " Mantenimiento" (2, con espacio inicial), Soporte (3), Desinstalación (4), Migración (5). Queda "Evento" (10). La tabla tiene charset mixto (tabla latin1, columnas utf8mb3); se preserva tal cual.
+- **[ISP] Permisos apagados (`activo` 2 → 0, sin borrar filas):** `RUTAS` (101), `CLIENTE_CONFIGURACION` (102), `CREAR_Y_ELIMINAR_SALDOS` (104), `CAMBIOS_MASIVOS` (147), `ZONAS` (148). `down()` los regresa a 2.
+- **Código:** `Ajustes` sin mora; `Editor_plantillas` sin `afip`, `dian`, `contrato` e `instalacion` en la lista de vista previa; `SucursalFilter` sin el tipo `instalacion`; `Model_formatos::get_formato_install` borrada.
+- **Correcciones al inventario:** `openfactura_*` son 12 ajustes (este documento decía 8). La tabla `z` no existe: era `zonas` cortado por `GROUP_CONCAT` en el reporte de tablas.
 
 ### F2-0a-reparacion-ajax (después de a5, antes de F2-1)
 
@@ -376,6 +385,7 @@ Detalle en `docs/eventos/D_barrido_only_full_group_by.md`. Se ejecutaron todas l
 
 - Selector "Tipo" del calendario (6 opciones ISP) → reconstruir con `calendar_tipos`.
 - `Model_calendario::get_evento_by_id` con INNER JOIN a `usuarios2` (borrar un evento sin cliente da error).
+- `fecha_egresos_pagos` (se conservó en a5 como [BASE]): solo la usan funciones muertas de `Model_calendario`. Borrar esas funciones y decidir si la tabla sirve a la agenda de egresos.
 
 ### F4 · Cotizaciones (R3) y PDFs
 
@@ -387,10 +397,12 @@ Detalle en `docs/eventos/D_barrido_only_full_group_by.md`. Se ejecutaron todas l
 
 - Recibos de eventos: `{corte}` del recibo POS hoy sale vacío (`// TODO F6` en `Finanzas::transacciones`); debe mostrar la próxima parcialidad del plan de pagos.
 - `nav_addpago`: el selector "Día pago" (`$diapago`, siempre 0 desde F1) y la etiqueta "Registrar pago y Activar" (la activación era MikroTik) quedan por revisar al rehacer el cobro.
+- Restos AFIP en Finanzas (N87): botón oculto en `popover_print.php:11` y alerta `data.afip` en `registrar_pago.php:251`. Quitarlos al rehacer el cobro.
+- `sms_alpagar` (se conservó en a5): hoy no tiene consumidor; usarlo o borrarlo con los avisos de pago. Si hace falta mora por parcialidad, se define un ajuste propio (`mora_*` se borró en a5).
 
 ### Smoke test (`tests/smoke/`)
 
-Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (25 tablas; limpieza por `descripcion LIKE 'smoke\_%'`). Desde a4 limpia también `notas` de clientes `smoke_` (trait y `run.sh`; `save_nota` escribe ahí); `notas` no está entre las 25 tablas comparadas, así que `SmokeA4Test` restaura su `AUTO_INCREMENT`. Pruebas: `SmokeBaseTest` (9), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2), `SmokeA4Test` (4).
+Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (25 tablas; limpieza por `descripcion LIKE 'smoke\_%'`). Desde a4 limpia también `notas` de clientes `smoke_` (trait y `run.sh`; `save_nota` escribe ahí); `notas` no está entre las 25 tablas comparadas, así que `SmokeA4Test` restaura su `AUTO_INCREMENT`. Pruebas: `SmokeBaseTest` (9), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2), `SmokeA4Test` (4), `SmokeA5Test` (3). Desde a5, `SmokeA4Test` verifica las tablas ISP como "no existe" y `SmokeA5Test` revisa el esquema, la configuración y 21 pantallas base sin las tablas ISP.
 
 - `SmokeA3FixGroupbyTest` genera `writable/smoke/Model_finanzas_ref.php` desde `git show 70c2788` (versión previa al fix) y cambia `sql_mode` solo en la sesión de la prueba.
 - `run.sh` reintenta las lecturas de conteo/`CHECKSUM`/`AUTO_INCREMENT` que salgan vacías y, si siguen vacías, escribe `ERR` (no restaura a ciegas y lo reporta como error).
@@ -407,5 +419,6 @@ Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núc
 | 2026-11-09 (F2-0a2) | `files/pdfs/.pdf` | La prueba de Carta de adeudo buscó el archivo en `public/` y no lo respaldó; quedó sobrescrito (antes 1,016 bytes del 20/10, fuera de git) | `run.sh` copia y restaura ese archivo byte por byte en cada corrida | Artefacto regenerable por la pantalla; se deja con la salida de `smoke_adeudo` |
 | 2026-11-12 (F2-0a3-fix-groupby) | `usuarios2` (`AUTO_INCREMENT`) | En la foto de "antes" de `run.sh`, `CHECKSUM TABLE usuarios2` devolvió vacío (falla transitoria); la línea quedó con un campo de menos y el `AUTO_INCREMENT` no se restauró (quedó en 3 con 0 filas) | Respaldo `backup_usuarios2_20261112_163121.sql`, contador regresado a 1 (0 filas antes y después); `run.sh` reintenta lecturas vacías y marca `ERR` en vez de correr los campos | Cerrado |
 | 2026-11-15 (F2-0a4, defecto de código previo) | `facturaitems` (vía `Model_clientes::delete_join_facturas_items`) | Al eliminar un cliente con "todos los datos" filtraba `f.id = <idcliente>` (concatenado): borraba los items de la factura de OTRO cliente cuyo id coincidiera con el id del cliente | `f.idcliente = ?` con parámetro (`1221486`); `SmokeA4Test` borra un cliente `smoke_` y verifica que se conservan los items de una factura con id = id del cliente | Cerrado. Sin datos afectados en esta base (0 facturas); en instalaciones con historial no se puede saber si ocurrió |
+| 2026-11-16 (F2-0a5, diferencia aceptada) | `agenda` (`AUTO_INCREMENT`) | El rollback de a5 recrea `agenda` vacía: sus 4 filas ISP (Instalación, Mantenimiento, Soporte, Desinstalación) no se restauran, por decisión, y el `AUTO_INCREMENT` pasa de 5 a ninguno | Tolerado por N83; es la única diferencia de DDL tras el rollback (20/20 `SHOW CREATE TABLE` iguales sin `AUTO_INCREMENT`). Las filas están en el respaldo `a5_20261116_232955` | Cerrado |
 
 Todo esto va también al README de F10 ("Incidentes y lecciones aprendidas").

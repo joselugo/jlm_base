@@ -1,10 +1,11 @@
 # Base limpia: qué es [BASE] y qué es [EVENTOS]
 
-Estado tras F2-0a4 (`1221486`), rama `social-events`. Datos tomados de `jlm_base` y de `app/` el 2026-11-16.
+Estado tras F2-0a5 (`4514e08`), rama `social-events`. Datos tomados de `jlm_base` y de `app/` el 2026-11-17.
 
 - **[BASE]**: núcleo reutilizable por cualquier rubro (clientes, cotizaciones, agenda, finanzas, formatos, ajustes, seguridad).
+- **[BASE] temporal**: se conserva por ahora porque tiene uso vivo; su fase destino decide si se queda o se borra.
 - **[EVENTOS]**: específico del módulo de Eventos Sociales.
-- **[ISP]**: herencia telecom; se retira en F2-0a5 (tablas, ajustes y plantillas) o ya se retiró del código (F2-0a1…a4).
+- **[ISP]**: herencia telecom, ya retirada: el código en F2-0a1…a4; las tablas, ajustes, plantillas y permisos en F2-0a5 (migración `LimpiezaTelecomA5`, con `down()`).
 
 Este documento se actualiza al cerrar cada fase. Las decisiones de detalle están en `C_esquema_datos.md`.
 
@@ -15,17 +16,26 @@ Este documento se actualiza al cerrar cada fase. Las decisiones de detalle está
 | Grupo | Tablas |
 |---|---|
 | Seguridad y usuarios | `login`, `permiso`, `login_permiso`, `rol`, `rol_permiso` |
-| Clientes | `usuarios2`, `notas`, `documentos` |
+| Clientes | `usuarios2`, `notas`, `documentos`, `tipodocumento`, `tbldatauserprivate` (campos ISP; se revisa en F2-1) |
 | Cotizaciones | `cotizaciones`, `cotizaciones_items` |
-| Finanzas | `facturas`, `facturaitems`, `operaciones`, `saldos`, `pasarelaotros`, `pasarela`, `gastos`, `gastos_tipo`, `lista_facturas`, `lista_factura_por_mes` (CFDI) |
-| Agenda | `calendar`, `calendar_tipos` (salvo los 5 tipos ISP), `agenda` (ver conflicto) |
+| Finanzas | `facturas`, `facturaitems`, `operaciones`, `saldos`, `pasarelaotros`, `pasarela`, `gastos`, `gastos_tipo`, `lista_facturas`, `lista_factura_por_mes` (CFDI), `fecha_egresos_pagos` (solo funciones muertas → F3) |
+| Agenda | `calendar`, `calendar_tipos` (solo "Evento") |
 | Formatos y plantillas | `formatos`, `tipoformato` |
-| Configuración | `tblconfiguration`, `sucursal` |
-| Bitácora | `logsistema`, `loglogin` |
+| Configuración | `tblconfiguration`, `sucursal`, `cloud` (Ajustes > Cloud) |
+| Bitácora | `logsistema`, `loglogin`, `mail` (correos, System) |
+| Catálogos | `meses` |
 | SMS | `smsconfig`, `smsmensajes` |
 | Almacén | `almacen`, `productos`, `proveedores`, `productos_tools`, `categorias_tools`, `unidad_tools` |
 | Archivos | `archivos` (creada en F1 para la librería `Adjuntos`; genérica) |
 | Sistema | `migrations` |
+
+### [BASE] temporal (con fase destino)
+
+| Elemento | Uso vivo | Fase |
+|---|---|---|
+| `tmpfactura`, `alquileres` | `Model_servicios::get_productos_otros` (Servicios > Personalizado) | F2-2: quitar el uso y borrar |
+| `usuarios` | `Bdatabase::new_campo`/`delete_campo` (`ALTER TABLE usuarios`, defecto previo) | F2-1: campos personalizados del cliente |
+| `almacen.mac_producto` (columna) | Formulario, listado e importación de Almacén; `Model_finanzas`, `Model_selectores` | Fase de Almacén: quitar los usos y la columna |
 
 ### [EVENTOS] (F1-4)
 
@@ -33,21 +43,11 @@ Este documento se actualiza al cerrar cada fase. Las decisiones de detalle está
 
 `eventos_clientes_contactos` es la tabla de contactos del cliente (D1). Si en a5 se decide renombrarla como base (`cliente_contactos`), pasa a [BASE].
 
-### [ISP] (se eliminan en F2-0a5)
+### [ISP] (borradas en F2-0a5)
 
-`server`, `emisores`, `ipv4`, `traficodata`, `tblsucursalesnodo`, `tblservicios`, `tblserviciosvoip`, `perfiles`, `perfilesvoip`, `geocercas`, `alquileres`, `instalaciones`, `materiales`, `ticket`, `soporte`, `departamentos`, `tblavisouser`, `afip`, `tmpfactura`, `zonas`, `credito`, `usuarios`.
+`server`, `emisores`, `ipv4`, `traficodata`, `tblsucursalesnodo`, `tblservicios`, `tblserviciosvoip`, `perfiles`, `perfilesvoip`, `geocercas`, `instalaciones`, `materiales`, `ticket`, `soporte`, `departamentos`, `tblavisouser`, `afip`, `zonas`, `credito`, `agenda` (20). `agenda` estaba marcada [BASE] en la versión anterior de este documento: no tenía uso en código y sus 4 filas eran copia de los tipos ISP de `calendar_tipos`.
 
-### Conflictos a resolver en el plan de F2-0a5
-
-La lista de a5 en `C_esquema_datos.md` incluye tablas que hoy tienen uso o que aquí se marcan como base:
-
-| Tabla | Situación | Opciones |
-|---|---|---|
-| `tbldatauserprivate` | La usan la ficha y la edición del cliente (`Model_clientes::get_user_private`, `check_folio_tabla_private`, `insert_cliente_private`, `update_cliente_private`). Campos ISP (Netflix, cámaras, cableado, WISP...). 0 filas | Quitar el uso (a5 o F2-1) y borrar, o conservar |
-| `tipodocumento` | La usan los documentos del cliente (`Model_clientes`, `Model_selectores::get_all_tipo_documentos`). 3 filas | Conservar como [BASE] |
-| `agenda` | Sin uso en código. 4 filas. Marcada [BASE] arriba | Conservar o borrar |
-
-Sin clasificar todavía (revisar en a5): `cloud`, `mail`, `meses`, `fecha_egresos_pagos`, `z`.
+La tabla `z` que aparecía como "sin clasificar" no existe: era `zonas` cortado por `GROUP_CONCAT`.
 
 ## Permisos (`permiso.clave`)
 
@@ -63,26 +63,29 @@ Sin clasificar todavía (revisar en a5): `cloud`, `mail`, `meses`, `fecha_egreso
 
 ### [ISP]
 
-- **Ya inactivos (activo 0):** `ACEPTAR_INSTALACION`, `INSTALACIONES`, `MAPA_CLIENTES`, `WIDGET DATOS DEL SERVIDOR`. (`HOME` también está en 0; no es ISP.)
-- **Candidatos a `activo = 0` en a5** (sin uso en código tras a4, salvo `ZONAS` en `Class_seguridad`): `CAMBIOS_MASIVOS`, `RUTAS`, `ZONAS`, `CLIENTE_CONFIGURACION`, `CREAR_Y_ELIMINAR_SALDOS`. No se borran filas.
+- **Inactivos desde antes (activo 0):** `ACEPTAR_INSTALACION`, `INSTALACIONES`, `MAPA_CLIENTES`, `WIDGET DATOS DEL SERVIDOR`. (`HOME` también está en 0; no es ISP.)
+- **Apagados en a5 (activo 2 → 0, sin borrar filas; `down()` los regresa a 2):** `RUTAS` (101), `CLIENTE_CONFIGURACION` (102), `CREAR_Y_ELIMINAR_SALDOS` (104), `CAMBIOS_MASIVOS` (147), `ZONAS` (148).
 
 ## Plantillas (`formatos.tipoaviso`)
 
 - **[BASE]:** `confirmacion`, `cotizacion`, `cotizacion_bco`, `cotizacion_mail`, `cotizacion_pie`, `email`, `factura`, `newfactura`, `newuser`, `publicidad`, `recibo`, `recibopos`, `recibopos80`, `smsconfirmapago`, `smsfactura`, `smsnotificacion`.
 - **[EVENTOS] (F1-6):** `cotizacion_evento`, `cotizacion_evento_pie`, `cotizacion_evento_mail`, `contrato_evento`, `recibo_evento`, `recordatorio_pago_evento`, `recordatorio_pago_evento_sms`.
-- **[ISP] (a5, con snapshot para `down()`):** `afip`, `dian`, `avisocorte`, `avisopantalla`, `avisosms`, `avisosms2`, `avisosms3`, `smscorte`, `tlfactura`, `tlnotificacion`, `instalacion`, `contrato`, `smsbienvenida`.
+- **[ISP] (borradas en a5; 13 `tipoaviso`, 16 filas, con snapshot para `down()`):** `afip`, `dian`, `avisocorte`, `avisopantalla`, `avisosms`, `avisosms2`, `avisosms3`, `smscorte`, `tlfactura`, `tlnotificacion`, `instalacion` (4 filas), `contrato`, `smsbienvenida`. También salieron de la lista de vista previa de `Editor_plantillas` (`afip`, `dian`, `contrato`, `instalacion`).
 
 ## Ajustes (`tblconfiguration.setting`)
 
 - **[EVENTOS] (F1-6):** `eventos_anticipo_pct`, `eventos_dias_recordatorio`, `eventos_max_mb`.
-- **[ISP] (a5):** `afip_*` (9), `openfactura_*`, `cron_corte`, `notificacion_nodo`, `reconexion_cliente`, `reconexion_texto`, `tipo_reconexion`, `sms_suspendido`, `tokenssh`, `vpnssh`, `facturacontinua` (id 55). En la base hay 12 `openfactura_*` (el documento C dice 8): se recuenta en el plan de a5.
-- **Por clasificar en a5** (parecen ligados al ciclo ISP): `cron_factura`, `cron_pantalla`, `cron_pago1`–`cron_pago3`, `cron_comprime_trafico`, `mora_cliente`, `mora_texto`, `sms_alpagar`.
-- **[BASE]:** el resto (empresa, correo, moneda, impuestos, numeración legal, logos, portal, papel y recibos, Google, OneSignal, Zendesk, licencia y versión, zona horaria...).
+- **[ISP] (borrados en a5, 39):**
+  - `afip_*` (9) y `openfactura_*` (12).
+  - Ciclo ISP: `reconexion_cliente`, `notificacion_nodo`, `tipo_reconexion`, `facturacontinua`, `cron_corte`, `sms_suspendido`, `vpnssh`, `tokenssh`, `reconexion_texto`.
+  - Crons ISP: `cron_pantalla`, `cron_pago1`–`cron_pago3`, `cron_factura`, `cron_comprime_trafico`.
+  - `mora_cliente`, `mora_texto` (sus campos salieron de Ajustes > Facturación) y `vpnweb`.
+- **[BASE]:** el resto (empresa, correo, moneda, impuestos, numeración legal, logos, portal, papel y recibos, Google, OneSignal, Zendesk, licencia y versión, zona horaria, `cron_backup`...). `sms_alpagar` se conserva sin consumidor hoy; se decide en F6.
 
 ## Agenda (`calendar_tipos`)
 
-- **[EVENTOS]:** "Evento" (id 10).
-- **[ISP] (a5):** Instalación (1), Mantenimiento (2), Soporte (3), Desinstalación (4), Migración (5).
+- **[BASE]/[EVENTOS]:** solo queda "Evento" (id 10). La tabla tiene charset mixto (tabla latin1, columnas utf8mb3), preservado.
+- **[ISP] (borrados en a5):** Instalación (1), " Mantenimiento" (2, con espacio inicial), Soporte (3), Desinstalación (4), Migración (5).
 
 ## Datos demo
 
@@ -98,7 +101,7 @@ Sin clasificar todavía (revisar en a5): `cloud`, `mail`, `meses`, `fecha_egreso
 - **Entidades y DTO:** `Cliente`, `Usuario`, `ClienteListado`, `UsuarioListado`, `UsuarioSesion`.
 - **Filtros y helpers:** `SesionFilter`, `SucursalFilter`, `sistema_helper`.
 - **Vistas:** `ajustes`, `almacen`, `basedatos`, `calendario`, `clientes` (12 archivos tras a4), `cotizaciones`, `dashboard`, `errors`, `facturacion`, `finanzas`, `formatos`, `historial_personal`, `page-components`, `reportes`, `seguridad`, `servicios`, `sistema`, `sms`, `system`.
-- **Migraciones de base:** `AmpliarPasswordLogin`, `PlantillasCotizacion`, `ClavePermiso`, `RetirarMenusTelecom`, `LimpiezaTelecomTablas`, `AdaptarNucleoEventos` (adapta el núcleo para Eventos).
+- **Migraciones de base:** `AmpliarPasswordLogin`, `PlantillasCotizacion`, `ClavePermiso`, `RetirarMenusTelecom`, `LimpiezaTelecomTablas`, `AdaptarNucleoEventos` (adapta el núcleo para Eventos), `LimpiezaTelecomA5` (tablas, ajustes, plantillas, tipos y permisos ISP).
 
 ### [EVENTOS]
 
@@ -108,4 +111,4 @@ Sin clasificar todavía (revisar en a5): `cloud`, `mail`, `meses`, `fecha_egreso
 
 ### Pruebas
 
-`tests/smoke/` (arnés R9, fuera de la suite por defecto): `SmokeBaseTest`, `SmokeA1Test`, `SmokeA2Test`, `SmokeA3Test`, `SmokeA3FixGroupbyTest`, `SmokeA4Test`. Compara 25 tablas y limpia también `notas` de clientes `smoke_` (desde a4).
+`tests/smoke/` (arnés R9, fuera de la suite por defecto): `SmokeBaseTest`, `SmokeA1Test`, `SmokeA2Test`, `SmokeA3Test`, `SmokeA3FixGroupbyTest`, `SmokeA4Test`, `SmokeA5Test`. Compara 25 tablas y limpia también `notas` de clientes `smoke_` (desde a4).
