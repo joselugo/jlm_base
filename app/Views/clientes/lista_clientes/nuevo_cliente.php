@@ -1,6 +1,6 @@
 <!-- begin breadcrumb -->
 <ol class="breadcrumb pull-right">
-  <li class="breadcrumb-item"><a href="/admin">Inicio</a></li>
+  <li class="breadcrumb-item"><a href="<?= base_url() ?>">Inicio</a></li>
   <li class="breadcrumb-item"><a href="#clientes">Clientes</a></li>
   <li class="breadcrumb-item active">Nuevo cliente</li>
 </ol>

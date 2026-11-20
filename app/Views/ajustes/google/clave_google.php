@@ -1,7 +1,7 @@
 	<ol class="breadcrumb pull-right">
-		<li class="breadcrumb-item"><a href="/admin">Inicio</a></li>
-		<li class="breadcrumb-item"><a href="/admin/#ajax/ajustes">Ajustes</a></li>
-		<li class="breadcrumb-item active">Cloud</li>
+		<li class="breadcrumb-item"><a href="<?= base_url() ?>">Inicio</a></li>
+		<li class="breadcrumb-item"><a href="#ajustes">Ajustes</a></li>
+		<li class="breadcrumb-item active">Google</li>
 	</ol>
 
 	<h1 class="page-header">Google</h1>

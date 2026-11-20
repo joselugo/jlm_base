@@ -1,7 +1,7 @@
 <div>
   <ol class="breadcrumb pull-right">
-    <li class="breadcrumb-item"><a href="/admin">Inicio</a></li>
-    <li class="breadcrumb-item"><a href="/admin/#ajax/ajustes">Ajustes</a></li>
+    <li class="breadcrumb-item"><a href="<?= base_url() ?>">Inicio</a></li>
+    <li class="breadcrumb-item"><a href="#ajustes">Ajustes</a></li>
     <li class="breadcrumb-item active">General</li>
   </ol>
 
@@ -556,7 +556,7 @@
                   <option value="login-bg-9.jpg">login-bg-9.jpg</option>
                 </select>
               </div>
-              <small class="text-success text-center">Para subir nuevas imágenes debe subirlos al servidor ruta :/var/www/html/admin/images/login-bg</small>
+              <small class="text-success text-center">Para agregar imágenes súbalas a la carpeta public/images/login-bg del sistema</small>
             </div>
 
             <iframe width="100%" height="350" frameborder="0" src="ajustes/view_login" class="imgloginadmin"></iframe>

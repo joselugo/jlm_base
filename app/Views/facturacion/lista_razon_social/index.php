@@ -204,7 +204,7 @@ select : function(event, ui){
  $( "#id_cliente" ).val(ui.item.id);
 }
 }).data( "ui-autocomplete" )._renderItem = function( ul, item ) {
- var inner_html = '<a><div class="list_item_container"><div class="image"><img src="http://172.29.1.1/admin/images/avatar/cliente/' + item.avatar + '" style="width:30px; height:30px;"></div><div class="autocom">' + item.value + '</div><div class="description">' + item.nodo + '<div class="pull-right"></div></div></div></a>';
+ var inner_html = '<a><div class="list_item_container"><div class="autocom">' + item.value + '</div><div class="description">' + item.nodo + '<div class="pull-right"></div></div></div></a>';
   return $( "<li></li>" )
             .data( "item.autocomplete", item )
             .append(inner_html)

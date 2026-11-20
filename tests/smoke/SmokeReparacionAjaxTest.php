@@ -46,6 +46,38 @@ final class SmokeReparacionAjaxTest extends CIUnitTestCase
         fwrite(STDERR, "\n[ajax/] " . count($archivos) . ' archivos revisados, 0 llamadas');
     }
 
+    /** F2-0a-reparacion-migas (N97/N98): sin rutas de la instalación original (/admin, #ajax/, IP fija). */
+    public function testSinRutasAdmin(): void
+    {
+        $archivos = [ROOTPATH . 'public/js/mikrowisp.js'];
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(APPPATH . 'Views', FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $f) {
+            if ($f->getExtension() === 'php') {
+                $archivos[] = $f->getPathname();
+            }
+        }
+        $hallazgos = [];
+        foreach ($archivos as $archivo) {
+            foreach (file($archivo) as $n => $linea) {
+                // ajustes/index.php:6 es un comentario que documenta a2 ("#ajax/..."): se permite.
+                if (preg_match('~/admin|172\.29\.1\.1|#ajax/(?!\.\.\.)~', $linea)) {
+                    $hallazgos[] = str_replace(ROOTPATH, '', $archivo) . ':' . ($n + 1);
+                }
+            }
+        }
+        $this->assertSame([], $hallazgos, 'Quedan rutas /admin');
+        foreach (['ajustes/general', 'ajustes/pasarelas_pago', 'ajustes/google', 'ajustes/editar_sucursal?idsucursal=1',
+            'editor_plantillas/home', 'clientes/nuevo_cliente'] as $uri) {
+            [$ruta, $qs] = array_pad(explode('?', $uri, 2), 2, '');
+            parse_str($qs, $params);
+            $body = (string) $this->get($ruta, $params)->getBody();
+            $this->assertStringNotContainsString('/admin', $body, $uri);
+            $this->assertStringContainsString('breadcrumb', $body, $uri);
+        }
+        $this->assertStringContainsString('active">Google</li>', (string) $this->get('ajustes/google')->getBody());
+        fwrite(STDERR, "\n[/admin] " . count($archivos) . ' archivos revisados, 0 rutas; 6 pantallas con migas corregidas');
+    }
+
     /** Las pantallas reparadas cargan sin errores. */
     public function testPantallas(): void
     {
