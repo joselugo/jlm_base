@@ -1,6 +1,6 @@
 # Base limpia: qué es [BASE] y qué es [EVENTOS]
 
-Estado tras F2-0a5 (`4514e08`), rama `social-events`. Datos tomados de `jlm_base` y de `app/` el 2026-11-17.
+Estado tras F2-0a-reparacion-ajax (`f2ef707`, `0a6ead1`), rama `social-events`. Datos tomados de `jlm_base` y de `app/` el 2026-11-20.
 
 - **[BASE]**: núcleo reutilizable por cualquier rubro (clientes, cotizaciones, agenda, finanzas, formatos, ajustes, seguridad).
 - **[BASE] temporal**: se conserva por ahora porque tiene uso vivo; su fase destino decide si se queda o se borra.
@@ -111,4 +111,12 @@ La tabla `z` que aparecía como "sin clasificar" no existe: era `zonas` cortado 
 
 ### Pruebas
 
-`tests/smoke/` (arnés R9, fuera de la suite por defecto): `SmokeBaseTest`, `SmokeA1Test`, `SmokeA2Test`, `SmokeA3Test`, `SmokeA3FixGroupbyTest`, `SmokeA4Test`, `SmokeA5Test`. Compara 25 tablas y limpia también `notas` de clientes `smoke_` (desde a4).
+`tests/smoke/` (arnés R9, fuera de la suite por defecto): `SmokeBaseTest`, `SmokeA1Test`, `SmokeA2Test`, `SmokeA3Test`, `SmokeA3FixGroupbyTest`, `SmokeA4Test`, `SmokeA5Test`, `SmokeReparacionAjaxTest`. Compara 25 tablas y limpia también `notas` de clientes `smoke_` (desde a4) y `pasarelaotros` `smoke_` (desde reparacion-ajax).
+
+### Rutas heredadas del panel original
+
+Desde F2-0a-reparacion-ajax no queda ninguna llamada a `ajax/…` (el controlador `Ajax` nunca existió en `jlm_base`) ni rutas `/admin` en las vistas y en `public/js/mikrowisp.js`. Las pantallas usan los endpoints de sus controladores (`ajustes/…`, `system/…`, `seguridad/logout`). Pasarelas de pago conserva solo "Otras formas de pago" (`pasarelaotros`); la tabla `pasarela` (20 filas vacías) ya no la usa ninguna pantalla.
+
+## Pendientes de seguridad
+
+- Credenciales de PayPal, MercadoPago y Culqi hardcodeadas en `pasarelas_pago.php` desde `427c786`. Borradas del HEAD en F2-0a-reparacion-ajax (`f2ef707`). **SIGUEN EN EL HISTORIAL DE GIT.** Acción: rotar en PayPal y MercadoPago (Culqi son de prueba). Reescribir historial: operación aparte coordinada.

@@ -255,7 +255,7 @@ login ─< eventos (id_responsable, creado_por), eventos_seguimientos (id_usuari
 
 ---
 
-## Pendientes por fase (actualizado tras F2-0a5, commit `4514e08`)
+## Pendientes por fase (actualizado tras F2-0a-reparacion-ajax, commits `f2ef707` y `0a6ead1`)
 
 Inventario de qué queda como base reutilizable y qué es de Eventos: `docs/eventos/BASE_LIMPIA.md`.
 
@@ -376,10 +376,25 @@ Migración `2026-11-16-100000_LimpiezaTelecomA5` (batch 5). `down()` recrea las 
 - **Código:** `Ajustes` sin mora; `Editor_plantillas` sin `afip`, `dian`, `contrato` e `instalacion` en la lista de vista previa; `SucursalFilter` sin el tipo `instalacion`; `Model_formatos::get_formato_install` borrada.
 - **Correcciones al inventario:** `openfactura_*` son 12 ajustes (este documento decía 8). La tabla `z` no existe: era `zonas` cortado por `GROUP_CONCAT` en el reporte de tablas.
 
-### F2-0a-reparacion-ajax (después de a5, antes de F2-1)
+### [BASE] Hecho en F2-0a-reparacion-ajax (`f2ef707`) y migas (`0a6ead1`)
 
-- **~30 llamadas AJAX a `ajax/…`** en pantallas no ISP: Cloud (`spacebox`), General (subida de logo), Log (`listlog`), Pasarelas de pago (formularios), System/Respaldos (`uploadbk`), guardado de plantillas en Finanzas (`saveformato`), `calendario/system`. No existe controlador `Ajax`; ya fallaban antes de a1/a2. Para cada una: borrar (si la pantalla desaparece), reparar (endpoint nuevo) o redirigir a uno existente.
-- **8 migas de pan con `/admin`** (ruta de la instalación original): 7 en Ajustes (`editor_plantillas/home`, `general`, `google/clave_google`, `pasarelas_pago`, `sucursal/utils/edit_sucursal`) y 1 en `clientes/lista_clientes/nuevo_cliente.php` (la de `new.php` se fue con la vista en a4).
+No se creó controlador `Ajax`: ninguna llamada viva lo necesitaba (las vivas ya tenían endpoint en `Ajustes`, `Seguridad` o `System`).
+
+- **48 referencias a `ajax/…` resueltas** (45 en `app/Views` + 3 en `public/js/mikrowisp.js`; el inventario previo decía ~30): 18 de código muerto borradas (funciones sin llamador, bloques comentados, vistas sin ruta `calendario/system/index.php` y `finanzas/utils/edit_platilla.php`), 2 redirigidas (alerta de disco del Dashboard → `#system`; cierre por inactividad → `seguridad/logout`), 3 por D2, 21 por D1 (18 formularios + `generatecrt` + 2 notas de webhook), 3 en `mikrowisp.js` (mapa ISP, `send_contrato` y el `resendmail` global que tapaba el de Cotizaciones; `?v=6.22` → `6.23`) y 1 comentario que se queda (`ajustes/index.php:6`).
+- **D1:** pestaña "Formas de pago" de Pasarelas (18 pasarelas) borrada: nunca guardó (sin endpoint; tabla `pasarela` con 20 filas vacías), ningún código la lee y traía credenciales escritas en el HTML (ver "Pendientes de seguridad" en `BASE_LIMPIA.md`). Queda "Otras formas de pago" (`pasarelaotros`).
+- **D2:** botones de avatar de Mi perfil (Facebook, Twitter, Gravatar) borrados; el avatar del sistema son iniciales.
+- **D3:** imagen con IP fija (`http://172.29.1.1/admin/…`) en el autocompletado de `lista_razon_social` quitada; nunca cargaba (`avatar` vacío).
+- **Defectos de `Ajustes` corregidos (3 líneas en 2 métodos):** `delete_pasarela_pago_otros` no hacía `echo` (la pantalla decía "No cuentas con los permisos" aunque borraba); `savecloud` no hacía `echo 'error'` y decidía el éxito por `$upbackup` en vez de por el update.
+- **Borrados extra de código muerto:** barra comentada "Subir Backup" de System (llamaba a `savebk`), panel "IPs visitadas" de System (estaba comentado, no visible) y el `<br>` que separaba los botones de avatar.
+- **Migas (10, no 8):** 9 en Ajustes y 1 en Clientes, ahora `base_url()` (Inicio) y `#ajustes` (Ajustes); la miga activa de Google decía "Cloud". Texto de ayuda de fondos de login → `public/images/login-bg`. Se queda `Editor_plantillas.php:136` (`'../admin/images/logofactura.png'`): es la clave que la vista previa busca en plantillas heredadas, no un enlace.
+- **Verificación:** `grep "ajax/"` y `grep "/admin"` en `app/Views` y `mikrowisp.js` → solo el comentario de `ajustes/index.php:6`.
+
+### Pendientes que deja F2-0a-reparacion-ajax
+
+- **System (sin fase asignada):** sigue visible el panel "Purgar log de conexión de clientes (online/offline)", que es ISP (usa `system/purge`, no `ajax/`). Quitarlo, con su rama en `System::purge`, al adaptar System. También queda un `</script>` duplicado al final de `ajustes/cloud/cloud.php` (previo, inofensivo).
+- **F2-1:** el autocompletado de `lista_razon_social` muestra `item.nodo` (vacío desde a4).
+- **F6:** envío de facturas por correo (se borró `send_invoice`, que nunca tuvo endpoint) y pasarelas de cobro en línea si Eventos las necesita (diseño propio, no la pestaña borrada).
+- **Editor de plantillas:** guardar una plantilla con tamaño de papel (A4) manda `ancho`/`alto` vacíos aunque estaban en 0 (columnas `int`); no es idempotente. Revisar al tocar Formatos.
 
 ### F3 · Agenda
 
@@ -402,7 +417,7 @@ Migración `2026-11-16-100000_LimpiezaTelecomA5` (batch 5). `down()` recrea las 
 
 ### Smoke test (`tests/smoke/`)
 
-Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (25 tablas; limpieza por `descripcion LIKE 'smoke\_%'`). Desde a4 limpia también `notas` de clientes `smoke_` (trait y `run.sh`; `save_nota` escribe ahí); `notas` no está entre las 25 tablas comparadas, así que `SmokeA4Test` restaura su `AUTO_INCREMENT`. Pruebas: `SmokeBaseTest` (9), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2), `SmokeA4Test` (4), `SmokeA5Test` (3). Desde a5, `SmokeA4Test` verifica las tablas ISP como "no existe" y `SmokeA5Test` revisa el esquema, la configuración y 21 pantallas base sin las tablas ISP.
+Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (25 tablas; limpieza por `descripcion LIKE 'smoke\_%'`). Desde a4 limpia también `notas` de clientes `smoke_` (trait y `run.sh`; `save_nota` escribe ahí); `notas` no está entre las 25 tablas comparadas, así que `SmokeA4Test` restaura su `AUTO_INCREMENT`. Pruebas: `SmokeBaseTest` (9), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2), `SmokeA4Test` (4), `SmokeA5Test` (3), `SmokeReparacionAjaxTest` (9). Desde a5, `SmokeA4Test` verifica las tablas ISP como "no existe" y `SmokeA5Test` revisa el esquema, la configuración y 21 pantallas base sin las tablas ISP. `SmokeReparacionAjaxTest` revisa que no queden llamadas `ajax/…` ni rutas `/admin`, y prueba Cloud, Log, logo de General, Pasarelas (otras formas), System y el guardado de plantillas comparando `CHECKSUM` de `cloud`, `formatos` y `pasarelaotros`; desde esa fase el trait y `run.sh` limpian también `pasarelaotros` con prefijo `smoke_`.
 
 - `SmokeA3FixGroupbyTest` genera `writable/smoke/Model_finanzas_ref.php` desde `git show 70c2788` (versión previa al fix) y cambia `sql_mode` solo en la sesión de la prueba.
 - `run.sh` reintenta las lecturas de conteo/`CHECKSUM`/`AUTO_INCREMENT` que salgan vacías y, si siguen vacías, escribe `ERR` (no restaura a ciegas y lo reporta como error).
