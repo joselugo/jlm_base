@@ -73,7 +73,7 @@ q "DELETE FROM eventos_paquetes WHERE nombre $P; DELETE FROM eventos_servicios W
    DELETE FROM cotizaciones WHERE nombres $P; DELETE FROM logsistema WHERE idcliente IN ($CLI) OR operador IN ($OPE) OR log $P;
    DELETE FROM notas WHERE idcliente IN ($CLI);
    DELETE FROM usuarios2 WHERE nombre $P; DELETE FROM login_permiso WHERE id_usuario IN ($OPE); DELETE FROM login WHERE username $P;
-   DELETE FROM sucursal WHERE sucursal $P;"
+   DELETE FROM sucursal WHERE sucursal $P; DELETE FROM pasarelaotros WHERE pasarela $P;"
 
 # Restaurar AUTO_INCREMENT exacto (MySQL nunca lo baja de MAX(id)+1)
 while read -r t n c ai; do

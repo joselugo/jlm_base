@@ -328,10 +328,10 @@ class Ajustes extends BaseController
       $upbackup_dropbox = $this->request->getPost('upbackup_dropbox');
       $arrayName = array('estado' => $estado_dropbox, 'token' => $token_dropbox, 'upbackup' => $upbackup_dropbox);
       $update_cloud = $this->model_ajustes->update_cloud($arrayName, 'dropbox');
-      if ($upbackup_dropbox) {
+      if ($update_cloud) {
         echo 'success';
       } else {
-        'error';
+        echo 'error';
       }
     }
   }
@@ -632,7 +632,7 @@ class Ajustes extends BaseController
         $txt_log = "Pasarela de pago(otros) eliminada ID: " . $id;
         $insert_log = $this->model_log->insert_log(000000, "ajustes(pasarelas de pago)", $txt_log, $_SESSION['id_usuario8291']);
       }
-      $delete ? 1 : 2;
+      echo $delete ? 1 : 2;
     }
   }
   public function edit_pasarela_otros()

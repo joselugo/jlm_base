@@ -44,96 +44,10 @@
     $(function() {
 
 
-        $("#smscliente").select2({
-            placeholder: "Seleccionar Cliente",
-            minimumInputLength: 3,
-            ajax: {
-                url: function() {
-                    return 'ajax/soporte?action=listauser&tipo=sms';
-                },
-                dataType: "json",
-                delay: 200,
-                type: "GET",
-                data: function(params) {
-
-                    var queryParameters = {
-                        term: params.term
-                    }
-                    return queryParameters;
-                },
-                processResults: function(data) {
-                    return {
-                        results: $.map(data, function(item) {
-                            return {
-                                text: item.nombre,
-                                id: item.id + '-' + item.movil
-                            }
-                        })
-                    };
-                }
-            }
-
-        });
-
-        $('#smscliente').on("select2:select", function(e) {
-            var valsms = $(this).val().split("-");
-
-            if (!valsms[1]) {
-                alerta('error', 'El cliente ' + valsms[0] + ' no cuenta con un Nº móvil configurado.')
-                return false;
-            }
-            if ($('input[name="smsadd[' + valsms[0] + ']"]').length) {
-                alerta("error", "El cliente ya esta agregado");
-                $('#smscliente').select2('val', '');
-                $("#smscliente").html('');
-            } else {
-                $(".listacli").append('<div class="checkbox checkbox-css col-md-6 col-xs-6" style="margin-top: -5px;font-size: 12px;" onclick="conteruser()"><input type="checkbox" name="smsadd[' + valsms[0] + ']" value="' + valsms[1] + '" checked="" id="ch_sms_8"><label for="ch_sms_8">' + $("#smscliente option:selected").text() + '</label></div>');
-                $('#smscliente').select2('val', '');
-                $("#smscliente").html('');
-                $('#smscliente').select2('open');
-                conteruser();
-                $('#collapsecorreo').show();
-                $('#smscliente').select2('val', '');
-                $("#smscliente").html('');
-                $("#smscliente").select2('close');
-            }
-
-        });
-
 
         $('[data-toggle="popover"]').popover({
             html: true,
         })
-
-        $("#grupo").change(function() {
-            $(".listacli").html('<div><i class="fas fa-spinner fa-lg fa-pulse"></i> Generando lista de clientes</div></div>');
-            $.post("ajax/correos", {
-                    action: "grupo",
-                    id: $('#grupo').val(),
-                    estado: $('#smsestado').val()
-                })
-                .done(function(data) {
-                    $(".listacli").empty();
-                    if (data['estado'] == 'error') {
-                        alerta("error", data['salida']);
-                        conteruser();
-                    } else {
-                        var cont = 0;
-                        $.each(data['salida'], function() {
-                            $(".listacli").append('<div class="checkbox checkbox-css col-md-6 col-xs-6" style="margin-top: -5px;font-size: 12px;" onclick="conteruser()"><input type="checkbox" name="smsadd[' + this.id + ']" value="' + this.movil + '" checked id="ch_sms_' + cont + '"><label for="ch_sms_' + cont + '">' + this.value + '</label></div>');
-                            cont++;
-                        });
-                        conteruser();
-                    }
-
-                });
-        });
-
-        $('#smsestado').change(function() {
-            if ($("#grupo").val()) {
-                $("#grupo").trigger('change');
-            }
-        });
 
         $('.sl2').select2();
 

@@ -736,23 +736,6 @@
 
   }
 
-  function send_invoice(id) {
-    closepe();
-    alerta('loader', 'Generando PDF...');
-    $.post("ajax/viewuser", {
-        id: id,
-        action: "sendinvoice"
-      })
-      .done(function(data) {
-        $('#gritter-notice-wrapper').remove();
-        if (data['estado'] == 'error') {
-          alerta('error', data['salida']);
-        } else {
-          alerta('exito', data['salida']);
-        }
-      });
-  }
-
   function cancel_invoice(e) {
     id = e.dataset.id
     $.confirm({

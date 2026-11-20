@@ -86,16 +86,6 @@
 
   <script>
     $(function() {
-      /*      configtable('#data-email', 'Correo');
-           $('#data-email').DataTable({
-             "idDataTables": "40",
-             initComplete: function(oSettings, json) {
-               $("#data-email_wrapper div.tooltablas")
-                 .html('<div class="grupotabla btn-group">\
-             <button type="button" class="btn btn-white" Onclick="getmodal(\'ajax/usuarios?action=newmail&type=edit&id=2\',\'Nuevo correo\',\'lg\');"><i class="fas fa-plus"></i> Nuevo correo</button>\
-           </div>');
-             }
-           }); */
 
       configtable('#data-list-sms', 'SMS');
       $('#data-list-sms').DataTable({

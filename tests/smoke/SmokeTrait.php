@@ -269,6 +269,7 @@ trait SmokeTrait
             "DELETE FROM login_permiso WHERE id_usuario IN ($ope)",
             "DELETE FROM login WHERE username $p",
             "DELETE FROM sucursal WHERE sucursal $p",
+            "DELETE FROM pasarelaotros WHERE pasarela $p",
         ] as $sql) {
             $db->query($sql);
         }

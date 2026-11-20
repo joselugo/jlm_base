@@ -24,9 +24,6 @@
         </li>
 
 
-        <!--<li><a href="#ajax/telegram" data-toggle="tooltip" title="Mensajes telegram" style="padding: 15px 8px;">
-<i class="fab fa-telegram-plane" style="font-size: 20px;"></i><span class="lbl-notytelegram"></span>
-</a></li>-->
         <li><a href="#finanzas/registrar_pago" title="Registrar pago" data-toggle="tooltip" style="padding: 15px 8px;"><i class="fas fa-dollar-sign" style="font-size: 20px;"></i>
             </a></li>
         <li class="dropdown navbar-user" id="counter_user_online_page_parpadeo">

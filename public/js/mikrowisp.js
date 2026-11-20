@@ -538,11 +538,6 @@ e.preventDefault();
 $(this).prop('readonly',false);
 });
 
-//----->Modal MAPA USER
-$(document).on('click','a[data-mapa]',function () {
-getmodal2('ajax/viewuser?action=mapauser&idservicio='+$(this).data('mapa'),'Ubicación Cliente','lg');
-});
-
 //---->PopoVer Mbps/kbps
 $(document).on('click','.popkbpsdown li', function(e) {
 $('[name="descarga"]').val($(this).data('down'));
@@ -742,61 +737,6 @@ if($(caja).val().length>=limite){
 $(caja).val($(caja).val().substring(0,limite));
  }
 $('.counter').html('Carácteres <b>'+$(caja).val().length+'/'+limite+'</b>');
-}
-
-function send_contrato(id,tipo){
-var mjss;
-if(tipo>0){
-mjss='Esta seguro que desea enviar por correo el contrato <b>Nº '+id+'</b>';
-}else{
-mjss='Esta seguro que desea enviar un correo de bienvenida';	
-}
-	
-$.confirm({
-theme: 'supervan',
-draggable: false,
-closeIcon: true,
-animationBounce: 2.5,
-escapeKey: false,
-content: mjss,
-title: '<i class="fas fa-question-circle fa-lg icodialog"></i> Enviar Correo',
-buttons: {
-Eliminar: {
-text: '<i class="far fa-envelope"></i> Si, Enviar',
-action: function () {
-$.post( "ajax/viewuser", { id: id, action: "sendcontrato",tipo: tipo })
-  .done(function( data ) {
-alerta('exito','Correo enviado correctamente');
-  });
- 
-}}}
-});
-
-}
-//--->REEnviar EMAIL
-function resendmail(id){
-$.confirm({
-theme: 'supervan',
-draggable: false,
-closeIcon: true,
-animationBounce: 2.5,
-escapeKey: false,
-content: 'Esta seguro que desea volver enviar este mensaje?',
-title: '<i class="far fa-question-circle fa-lg icodialog"></i> Enviar Correo',
-buttons: {
-Eliminar: {
-text: '<i class="far fa-share-square icodialog"></i> Si, enviar', // With spaces and symbols
-action: function () {
-$('.tooltip').remove();
-$.post( "ajax/usuarios", { action: "resendmail", id: id })
-  .done(function( data ) {
- alerta('exito','El correo esta en cola para su envío.');
-$('a[href="#nav-tab-5"]').trigger('click');
-$('.btncorreos').trigger('click');
-  });	
- 
-}}}
-});
 }
 
 //---->Carga URL

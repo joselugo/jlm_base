@@ -44,7 +44,7 @@
   <div class="col-xl-12">
     <div class="alert alert-danger fade show" style="font-size: 13px; min-height: 50px;line-height: 25px;">
       <span class="close" data-dismiss="alert">×</span>
-      <i class="fas fa-exclamation-triangle"></i> Atención Queda poco espacio en el disco duro <b>(<span class="error_disco"></span>)</b>, Puede liberar espacio desde <a href="#ajax/ajustes?action=sistema" class="alert-link">el área de mantenimiento</a> para liberar espacio.
+      <i class="fas fa-exclamation-triangle"></i> Atención Queda poco espacio en el disco duro <b>(<span class="error_disco"></span>)</b>, Puede liberar espacio desde <a href="#system" class="alert-link">el área de mantenimiento</a> para liberar espacio.
     </div>
   </div>
 </div>

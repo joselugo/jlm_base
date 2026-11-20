@@ -151,7 +151,7 @@
     <script type="text/javascript" src="<?= base_url() ?>public/plugins/parsley/dist/parsley.js"></script>
     <script type="text/javascript" src="<?= base_url() ?>public/plugins/jquery-smart-wizard/src/js/jquery.smartWizard.js"></script>
 
-    <script type="text/javascript" src="<?= base_url() ?>public/js/mikrowisp.js?v=6.22"></script>
+    <script type="text/javascript" src="<?= base_url() ?>public/js/mikrowisp.js?v=6.23"></script>
     <script type="text/javascript" src="<?= base_url() ?>public/js/sweetalert.min.js"></script>
 
 
@@ -217,7 +217,7 @@
 
                 if (diff <= 0) {
                     clearInterval(timeoutlogin);
-                    window.location = "ajax/logout";
+                    window.location = "<?= base_url() ?>seguridad/logout";
                 }
             };
             // we don't want to wait a full second before the timer starts

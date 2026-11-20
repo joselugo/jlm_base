@@ -624,17 +624,6 @@
       $('.selecttable').select2();
 
 
-      /* $("#data-producto_wrapper div.tooltablas")
-        .append('<div class="grupotabla btn-group btn-group-md"><button type="button" class="btn btn-default " data-toggle="modal" data-target="#modaltmp" onclick="new_producto();"><i class="fas fa-plus"></i> Nuevo</button><button type="button" class="btn btn-default p-l-8 p-r-8 " onclick="getmodal(\'ajax/almacen?action=import\',\'Importar EXCEL\',\'md\');"><i class="fas fa-upload"></i> Subir</button></div><span class="m-l-5"><select class="slp" name="pro-estado" Onchange="update_al;" data-placeholder="Estado" style="width: 130px">' +
-          '<option></option>' +
-          '<option value="0">Cualquiera</option>' +
-          '<option value="1">No disponibles</option>' +
-          '<option value="2">Disponible</option>' +
-          '<option value="3">Comodato</option>' +
-          '</select></span><span class="m-l-5"><select class="slp" data-placeholder="Categoría" name="pro-cat" Onchange="update_al();" style="width: 180px">' +
-          '<option></option>' + json.categorias +
-          '</select></span>');
-      $('.slp').select2() */
       if (<?= $permiso; ?> >= 2) {
         botones = '<div class="grupotabla btn-group btn-group-md"><button type="button" class="btn btn-default " data-toggle="modal" data-target="#modaltmp2" onclick="new_producto();"><i class="fas fa-plus"></i> Nuevo</button>\
         <button type="button" class="btn btn-default p-l-8 p-r-8 " disabled data-toggle="modal" data-target="#import";"><i class="fas fa-upload"></i> Subir</button></div>';

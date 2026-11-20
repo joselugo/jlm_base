@@ -653,34 +653,6 @@
         });
       });
 
-/*       $('#logofactura,#logosistema').bind('change', function() {
-        var fileSize = this.files[0].size;
-        if (fileSize > 50000000) {
-          this.value = "";
-          alerta("error", "No se permite Subir archivos mas de 50M");
-        } else {
-
-          var file_data = $(this).prop("files")[0];
-          var form_data = new FormData();
-          form_data.append($(this).attr('id'), file_data)
-          $.ajax({
-            url: "ajax/ajustes?action=uploadimg",
-            cache: false,
-            contentType: false,
-            processData: false,
-            data: form_data,
-            method: 'POST',
-            type: 'POST',
-            success: function(data) {
-              alerta('exito', 'Imagen subida correctamente');
-              $('.logo-admin').attr("src", 'images/logo.png?random=' + Math.floor((Math.random() * 100) + 1))
-              $('.logo-doc').attr("src", 'images/logofactura.png?random=' + Math.floor((Math.random() * 100) + 1))
-            }
-          });
-
-        }
-      }) */
-
       $('.frmajustes').ajaxForm({
         success: function(data) {
           $('#gritter-notice-wrapper').remove();

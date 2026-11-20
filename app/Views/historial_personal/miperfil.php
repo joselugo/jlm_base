@@ -103,20 +103,6 @@
             style="border-radius: 50%;" />
           <h4 class="card-title m-t-10"><?= $perfil->nombre; ?></h4>
           <h6 class="card-subtitle">Administrador</h6>
-          <br>
-          <button type="button" onClick="getfb()" class="btnfb btn btn-xs btn-white" data-toggle="tooltip"
-            title="Obtener Avatar desde Facebook" style="margin-right: 5px;font-size: 10px;padding: 4px 7px;"><i
-              class="fab fa-facebook-f"></i>acebook</button>
-
-          <button type="button" onClick="gettwitter()" class="btntwitter btn btn-xs btn-white" data-toggle="tooltip"
-            title="Obtener Avatar desde twitter" style="margin-right: 5px;font-size: 10px;padding: 4px 7px;"><i
-              class="fab fa-twitter"></i> Twitter</button>
-
-          <button type="button" onClick="getgravatar()" class="btngravatar btn btn-xs btn-white" data-toggle="tooltip"
-            title="Obtener Avatar desde Gravatar" style="margin-right: 5px;font-size: 10px;padding: 4px 7px;"><i
-              class="fas fa-camera-retro"></i> Gravatar</button>
-
-
         </center>
 
       </div>
@@ -247,81 +233,6 @@ function clearstor() {
     localStorage.removeItem('caja');
   }
   alerta('exito', 'Preferencias eliminadas correctamente.');
-}
-
-function getfb() {
-  $('.tooltip').remove();
-  $('.btnfb').button("loading");
-
-  $.post("ajax/miperfil", {
-      action: "fb",
-      id: "40",
-      user: $('[name="fb"]').val()
-    })
-    .done(function(data) {
-      $('.btnfb').button("reset");
-      $('#gritter-notice-wrapper').remove();
-      if (data == "user") {
-        alerta('error', 'No ha indicado el usuario de facebook');
-      } else if (data == "error") {
-        alerta('error',
-          'La razón más común de este error es que debe permitir temporalmente el acceso al motor de búsqueda a la información pública de su página de perfil. Para ello, vaya a su página de <b><a href="https://www.facebook.com/settings?tab=privacy" target="_blank">configuración de privacidad de Facebook</a></b> y permita que los motores de búsqueda se enlacen a su línea de tiempo. Luego vuelve aquí y vuelve a intentarlo. Después de obtener su avatar de Facebook, puedes revertir la configuración de privacidad a su estado anterior.'
-        );
-      } else if (data) {
-        $('.avataradmin').attr('src', data);
-      }
-
-
-    });
-
-}
-
-function gettwitter() {
-  $('.tooltip').remove();
-  $('.btntwitter').button("loading");
-
-  $.post("ajax/miperfil", {
-      action: "twitter",
-      id: "40",
-      user: $('[name="twitter"]').val()
-    })
-    .done(function(data) {
-      $('.btntwitter').button("reset");
-
-      $('#gritter-notice-wrapper').remove();
-      if (data == "error") {
-        alerta('error', 'No ha indicado un usuario twitter correcto.');
-      } else if (data) {
-        $('.avataradmin').attr('src', data);
-      }
-
-
-    });
-
-}
-
-function getgravatar() {
-  $('.tooltip').remove();
-  $('.btngravatar').button("loading");
-
-  $.post("ajax/miperfil", {
-      action: "gravatar",
-      id: "40",
-      user: $('[name="user-correo"]').val()
-    })
-    .done(function(data) {
-      $('.btngravatar').button("reset");
-
-      $('#gritter-notice-wrapper').remove();
-      if (data == "error") {
-        alerta('error', 'El correo gravatar es incorrecto.');
-      } else if (data) {
-        $('.avataradmin').attr('src', data);
-      }
-
-
-    });
-
 }
 
 

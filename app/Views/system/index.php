@@ -138,69 +138,6 @@
                 </div>
             </div>
 
-            <!--           <div class="col-md-6">
-                <div class="panel panel-inverse">
-                    <div class="panel-heading">
-                        <h4 class="panel-title">Purgar archivos IPs visitadas</h4>
-                    </div>
-                    <div class="panel-body border">
-                        <h5 class="text-center">Total archivos: <b class="fechatrafico">189</b></h5>
-                        <h5 class="text-center">Espacio ocupado : <b>38.8 KB</b></h5>
-
-                        <div class="form-group">
-                            <div style="line-height: 36px;margin-right: 10px;" class="text-center">Borrar archivos creados antes del:</div>
-
-                            <div class="col-sm-12 text-center" style="line-height: 35px;">
-                                <input class="inputdate form-control " type="text" readonly name="fechatrafico" placeholder="dd/mm/yy" style="max-width: 105px;display: inline;">
-                                <i class="far fa-calendar fa-lg" style="position:relative;left: -25px;"></i>
-                                <button type="button" class="btn btn-default" onClick="this.disabled=true;purge('fechatrafico');">Borrar</button>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-6">
-                <div class="panel panel-inverse">
-                    <div class="panel-heading">
-                        <h4 class="panel-title">Comprimir Registros Tráfico clientes</h4>
-                    </div>
-                    <div class="panel-body border">
-                        <h5 class="text-center">Total Registros: <b class="ntrafico">0</b></h5>
-                        <h5 class="text-center">Tamaño : <b class="ptrafico">0.2 MB</b></h5>
-
-                        <div class="form-group">
-                            <div style="line-height: 36px;margin-right: 10px;" class="text-center"><b>Comprimir automáticamente :</b></div>
-
-                            <div class="col-sm-12 text-center" style="line-height: 35px;">
-                                <select id="compressauto">
-                                    <option value="0">Desactivado</option>
-                                    <option value="1">Cada 7 días</option>
-                                    <option value="2">Cada 30 días</option>
-                                    <option value="3">Cada 2 meses</option>
-                                    <option value="4">Cada 3 meses</option>
-                                    <option value="5">Cada 4 meses</option>
-                                    <option value="6">Cada 6 meses</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <div style="line-height: 36px;margin-right: 10px;" class="text-center">* Esta operación podría tardar algunos minutos, no realice ninguna otra operación hasta terminar esta tarea.<br> <b>Comprimir registros antes del :</b></div>
-
-                            <div class="col-sm-12 text-center" style="line-height: 35px;">
-                                <input class="inputdate form-control " type="text" readonly name="trafico" placeholder="dd/mm/yy" style="max-width: 105px;display: inline;">
-                                <i class="far fa-calendar fa-lg" style="position:relative;left: -25px;"></i>
-                                <button type="button" class="btn btn-default" onClick="this.disabled=true;purge('trafico');">Iniciar</button>
-                            </div>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
- -->
-
         </div>
 
     </div>
@@ -209,21 +146,6 @@
 
 <script>
     var bk;
-
-    $('#compressauto option[value="0"]').prop('selected', true);
-
-    $('#compressauto').select2();
-    $('#compressauto').change(function() {
-
-        $.post("ajax/ajustes", {
-                action: "savecompress",
-                id: $('#compressauto').val()
-            })
-            .done(function(data) {
-                alerta('exito', 'Configuración guardado correctamente.')
-            });
-
-    });
 
     function purge(tipo) {
         var fecha = $('input[name="' + tipo + '"]').val();
@@ -249,41 +171,6 @@
                 }
             });
     }
-
-    /*  function restorebk(file) {
-
-         $.confirm({
-             theme: 'supervan',
-             draggable: false,
-             closeIcon: true,
-             animationBounce: 2.5,
-             escapeKey: false,
-             content: 'Esta seguro que desea utilizar este backup <b>( ' + file + ' )</b> para restaurar su sistema?',
-             title: '<i class="far fa-question-circle fa-lg icodialog"></i> Restaurar Backup',
-             buttons: {
-                 Eliminar: {
-                     text: '<i class="fas fa-cloud-upload-alt icodialog"></i> Si, restaurar', // With spaces and symbols
-                     action: function() {
-                         alerta('loader', 'Restaurando sistema..');
-                         $.post("ajax/ajustes", {
-                                 file: file,
-                                 action: "restorebackup"
-                             })
-                             .done(function(data) {
-                                 $('#gritter-notice-wrapper').remove();
-                                 if (data['estado'] == 'error') {
-                                     alerta('error', data['salida']);
-                                 } else {
-                                     alerta('exito', data['salida']);
-                                 }
-                             });
-
-                     }
-                 }
-             }
-         });
-
-     } */
 
     $(function() {
         App.setPageTitle('Configuración');
@@ -314,11 +201,6 @@
             ],
             "idDataTables": "4",
             initComplete: function(oSettings, json) {
-                /*  $("#data-backup_wrapper div.tooltablas")
-                     .html('<div class="grupotabla btn-group btn-group-md"><label class="btn btn-default btn-md" for="upbk">\
-                     <input id="upbk" name="upbk" type="file" accept=".zip" style="display:none" onChange="savebk(this)">\
-                     <i class="fas fa-plus"></i> Subir Backup <small class="text-danger">(Max. 50M)</small>\
-                     </label></div>'); */
             }
         })
 
@@ -329,38 +211,4 @@
 
     })
 
-    function savebk(file) {
-        var fileSize = file.files[0].size;
-        if (fileSize > 50000000) {
-            file.value = "";
-            alerta("error", "No se permite Subir archivos mas de 50M,necesita ampliar el límite de subida en su servidor");
-        } else {
-            alerta('loader', 'Subiendo archivo..');
-            var file_data = $(file).prop("files")[0];
-            var form_data = new FormData();
-            form_data.append($(file).attr('id'), file_data)
-            $.ajax({
-                url: "ajax/ajustes?action=uploadbk",
-                cache: false,
-                contentType: false,
-                processData: false,
-                data: form_data,
-                method: 'POST',
-                type: 'POST',
-                success: function(data) {
-                    $('#gritter-notice-wrapper').remove();
-                    if (data['estado'] == 'error') {
-                        $('#upbk').val('');
-                        alerta('error', data['salida']);
-                    } else {
-                        $('#upbk').val('');
-                        updatebk();
-                        alerta('exito', data['salida']);
-                    }
-
-                }
-            });
-
-        }
-    }
 </script>

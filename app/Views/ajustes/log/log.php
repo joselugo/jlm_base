@@ -103,10 +103,6 @@ initdatepicker2();
 })
 	
 
-function uplog(){
-logsystemas.ajax.url("ajax/ajustes?action=listlog&inicio="+$('[name="start"]').val()+"&final="+$('[name="end"]').val()).load();
-}
-
 
 function initdatepicker2(){
 $('.loglogin').datepicker({
