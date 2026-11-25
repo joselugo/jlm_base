@@ -1,197 +1,40 @@
-# F0-C · Decisiones D1–D9 y esquema de datos propuesto
+# Historial de la limpieza del núcleo (rama `base`)
 
-> Convenciones aplicadas (doc A): español, PK `id INT AUTO_INCREMENT`, prefijo `eventos_`, columna `sucursal`, `creado_en`/`actualizado_en`, `estado` como texto en MAYÚSCULAS con constantes en la Entity (patrón `Entities/Cliente.php`).
-> FKs físicas **solo entre tablas nuevas**; hacia el núcleo, referencias lógicas con índice.
-> Todo se crea con migraciones CI4 `up/down`; los datos semilla van dentro de migraciones (no hay Seeds).
+Cómo se llegó de `main` (`427c786`, núcleo original con lo ISP/telecom) a la rama `base`: inventario telecom, lo hecho en cada fase, pendientes [BASE] detectados, pruebas e incidentes. La clasificación vigente de tablas, permisos, ajustes y plantillas está en `BASE_LIMPIA.md`; las operaciones sobre bases de datos en `OPERACIONES.md`; los incidentes de la rama `base` en `INCIDENTES.md`.
 
----
+## Origen de los commits (fase `crear-base`, 2026-11-23)
 
-## Decisiones
+La limpieza se hizo primero en la rama `social-events`, mezclada con las migraciones de Eventos (F1-3…F1-7). La rama `base` se creó desde `main` reaplicando con `git cherry-pick -x` solo los 19 commits [BASE], en el mismo orden; cada uno conserva su mensaje y la línea "cherry picked from commit …". Los hashes que se citan más abajo son los originales (columna izquierda).
 
-### D1 · Clientes → **reutilizar `usuarios2`** + tabla nueva de contactos
-
-**Por qué:**
-- `usuarios2` es una tabla limpia (11 columnas, ninguna de red). Lo ISP vive en tablas aparte.
-- Ya es el "cliente" de todo el núcleo: `cotizaciones.idcliente`, `facturas.idcliente`, `operaciones.idcliente`, `calendar.id_cliente`, `logsistema.idcliente`, `notas`, `documentos`.
-- `SucursalFilter` valida **cualquier** parámetro `id_cliente` contra `usuarios2` (`SucursalFilter.php:29`). Una tabla `eventos_clientes` aparte chocaría con ese filtro o exigiría otro nombre de parámetro en todo el módulo.
-- Existe `ClienteModel` + `Entities/Cliente` (patrón nuevo, ya filtrado por sucursal) para extender.
-
-**Adaptación:** migración que agrega a `usuarios2`: `tipo_persona` (`FISICA`/`MORAL`), `origen` (cómo llegó: recomendación, redes…), `notas`, `creado_en`. `cedula` se reutiliza como RFC (solo cambia la etiqueta en la vista de Eventos). `ZEROFILL` del `id` se conserva: el sistema muestra y enlaza ids como `000328` (`Entities/Cliente.php:10-12`); quitarlo es un cambio transversal fuera de alcance.
-
-**Nuevo:** `eventos_clientes_contactos` (varios contactos por cliente: novia/novio, padres, coordinador de la empresa…).
-
-**Pantallas:** Eventos tiene su propia lista y ficha de cliente. La ficha heredada `clientes/detalleuser` (con pestañas ISP) no se usa.
-
-### D2 · Cotizaciones → **extender `cotizaciones`** con `id_evento`
-
-**Por qué:** el módulo ya resuelve folio, items, totales, PDF, correo, aceptación y paso a factura (doc B §5). Duplicarlo crearía dos listas de cotizaciones.
-
-**Adaptación:**
-- `cotizaciones.id_evento` (nullable, índice). Las cotizaciones de eventos aparecen también en la lista general.
-- `cotizaciones_items.origen` (`PRODUCTO` | `SERVICIO` | `PAQUETE`, default `PRODUCTO`) e `id_paquete` (nullable): `idproducto` deja de ser ambiguo.
-- PDF/correo con plantillas `cotizacion_evento*` vía la extensión G3 (respaldo a `cotizacion*`).
-- Al aceptar una cotización de evento: el evento pasa a `CONFIRMADO`, sus items se copian a `eventos_servicios_evento` y se genera el plan de pagos (D4) en lugar de una única factura.
-- Se corrigen en el camino: `idcliente=328` e IVA `16` fijos (`Cotizaciones.php:847-848`), nombre fijo del PDF temporal, `new_sms` roto.
-
-**Editor:** la pantalla de Eventos reutiliza el carrito de Cotizaciones (`addCarrito`, `save_update_cotizacion`) agregando la búsqueda en el catálogo de servicios y paquetes.
-
-### D3 · Agenda → **una sola agenda: `calendar`**
-
-- Nuevo `calendar_tipos` "Evento". Cada evento crea/actualiza/borra su fila en `calendar` (`calendar.id_evento`, nuevo).
-- `eventos.id_calendar` guarda el vínculo inverso.
-- Si se arrastra o renombra en la Agenda general, `Calendario::resize`/`update_title` propagan el cambio al evento (G4).
-- La vista "Agenda de eventos" del módulo es la misma FullCalendar filtrada por `tipo = Evento`, con colores por estado.
-
-### D4 · Pagos → **Finanzas: una factura por parcialidad**
-
-- `eventos_plan_pagos` define parcialidades (anticipo, abonos, liquidación) con monto y fecha.
-- Cada parcialidad genera una fila en `facturas` (`idcliente` = cliente del evento, `vencimiento` = fecha de la parcialidad, nueva columna `facturas.id_evento`).
-- El cobro se registra con `Finanzas::addpago` → `operaciones` / `saldos`. Así cuenta en **Transacciones, Ingresos y Balance** sin código paralelo.
-- Saldo del evento = total contratado − suma de `facturas.cobrado` del evento. Vencido = factura `No pagado` con `vencimiento < hoy`.
-- **Requisito previo (D9):** retirar de `addpago`/`registrar_pago` la reactivación en MikroTik (`Finanzas.php:537`, `:930`, `:971`) y los cambios de `usuarios2.estado`/`tblavisouser.diapago`.
-- Recibo PDF: plantilla `recibo_evento` (G3, `DocumentoPdf`).
-
-### D5 · Archivos → **librería `Adjuntos` + tabla `archivos`** [APROBAR]
-
-Mismo flujo que `Clientes.php:5215-5235` (`isValid` → `getRandomName` → `move`), pero:
-- Destino `writable/uploads/eventos/<entidad>/` (no servido por Apache). Hoy `files/` es público.
-- Descarga por `eventos/archivo?id=` con validación de permiso y sucursal.
-- Lista blanca `pdf, jpg, jpeg, png`, límite configurable (`tblconfiguration.eventos_max_mb`, default 10).
-- Tabla `archivos` polimórfica para reusarla después en otros módulos.
-
-### D6 · Notificaciones → **fachada `Notificador`** [APROBAR]
-
-`correo()` y `sms()` en `app/Libraries/Notificador.php`, con el código existente movido sin cambios de comportamiento (doc B §9). Cotizaciones pasa a usarlo. Recordatorios automáticos: comando `php spark eventos:recordatorios` (próximos pagos y seguimientos), plantillas `recordatorio_pago_evento` (correo) y `recordatorio_pago_evento_sms` (SMS).
-
-### D7 · Auditoría → **`Model_log::insert_log` con `tipo = 'eventos'`**
-
-Sin extensión. Texto con el id de la entidad, como el resto del sistema: `"Contrato generado - Evento ID: 12 - Contrato ID: 4"`. `idcliente` = cliente del evento → aparece en la bitácora del cliente.
-
-### D8 · Sucursal
-
-| Regla | Decisión |
-|---|---|
-| Nombre | `sucursal` (INT), como `cotizaciones`, `calendar`, `instalaciones`, `almacen`. (`idsucursal` solo existe en `gastos` y `formatos`) |
-| Dónde es obligatoria | `eventos` (tabla raíz). Hijas (`eventos_servicios_evento`, `eventos_contratos`, `eventos_plan_pagos`, `eventos_seguimientos`) heredan por `id_evento` y se filtran con JOIN a `eventos` |
-| Catálogos | `eventos_servicios`, `eventos_paquetes`, `eventos_categorias`, `eventos_tipos`: **globales** (igual que `productos_tools`, `calendar_tipos`) |
-| Clientes | `usuarios2.sucursal` (ya filtrado por `ClienteModel`) |
-| Filtro | `FiltroSucursal::aplicar($builder, 'e.sucursal')` en **toda** consulta operativa; `SucursalFilter` con el tipo `evento` para ids por URL (G2) |
-
-### D9 · Limpieza telecom
-
-Inventario completo y acción propuesta al final de este documento.
-
----
-
-## Esquema
-
-### Tablas nuevas
-
-```sql
--- Catálogos (globales)
-eventos_categorias      (id PK, nombre VARCHAR(80), activo TINYINT DEFAULT 1)
-eventos_tipos           (id PK, nombre VARCHAR(80), color VARCHAR(20), activo TINYINT DEFAULT 1)
-                        -- semilla: Boda, XV años, Bautizo, Cumpleaños, Corporativo, Graduación
-
-eventos_servicios       (id PK, id_categoria INT FK→eventos_categorias, nombre VARCHAR(150),
-                         descripcion TEXT, unidad VARCHAR(30), precio DECIMAL(12,2), costo DECIMAL(12,2),
-                         activo TINYINT DEFAULT 1, creado_en DATETIME, actualizado_en DATETIME)
-eventos_paquetes        (id PK, nombre VARCHAR(150), descripcion TEXT, precio DECIMAL(12,2),
-                         activo TINYINT DEFAULT 1, creado_en DATETIME, actualizado_en DATETIME)
-eventos_paquetes_servicios (id PK, id_paquete INT FK→eventos_paquetes ON DELETE CASCADE,
-                         id_servicio INT FK→eventos_servicios, cantidad DECIMAL(10,2) DEFAULT 1)
-
--- Clientes
-eventos_clientes_contactos (id PK, id_cliente INT (→usuarios2.id) INDEX, nombre VARCHAR(150),
-                         rol VARCHAR(60), telefono VARCHAR(50), correo VARCHAR(150),
-                         principal TINYINT DEFAULT 0, creado_en DATETIME)
-
--- Eventos
-eventos                 (id PK, id_cliente INT (→usuarios2.id) INDEX, id_tipo INT FK→eventos_tipos,
-                         nombre VARCHAR(200), fecha_inicio DATETIME, fecha_fin DATETIME,
-                         lugar VARCHAR(200), direccion VARCHAR(300), invitados INT,
-                         estado VARCHAR(15) DEFAULT 'PROSPECTO',   -- PROSPECTO|COTIZADO|CONFIRMADO|REALIZADO|CERRADO|CANCELADO
-                         id_responsable INT (→login.id) INDEX, id_calendar INT (→calendar.id),
-                         total_contratado DECIMAL(12,2) DEFAULT 0, notas TEXT,
-                         sucursal INT INDEX, creado_por INT (→login.id),
-                         creado_en DATETIME, actualizado_en DATETIME,
-                         INDEX (estado, fecha_inicio))
-eventos_servicios_evento (id PK, id_evento INT FK→eventos ON DELETE CASCADE,
-                         id_servicio INT NULL FK→eventos_servicios, id_paquete INT NULL FK→eventos_paquetes,
-                         descripcion VARCHAR(300), cantidad DECIMAL(10,2), precio DECIMAL(12,2),
-                         subtotal DECIMAL(12,2), id_cotizacion INT NULL (→cotizaciones.id))
-
--- Contratos
-eventos_contratos       (id PK, id_evento INT FK→eventos, id_cotizacion INT (→cotizaciones.id),
-                         fecha DATE, estado VARCHAR(15) DEFAULT 'BORRADOR',  -- BORRADOR|ENVIADO|FIRMADO|CANCELADO
-                         html MEDIUMTEXT,            -- copia congelada del contrato generado
-                         id_archivo_firmado INT NULL FK→archivos, firmado_en DATETIME NULL,
-                         creado_por INT (→login.id), creado_en DATETIME)
-
--- Cobranza
-eventos_plan_pagos      (id PK, id_evento INT FK→eventos ON DELETE CASCADE, numero INT,
-                         concepto VARCHAR(100), monto DECIMAL(12,2), fecha_vencimiento DATE,
-                         id_factura INT NULL (→facturas.id) INDEX,
-                         estado VARCHAR(12) DEFAULT 'PENDIENTE',   -- PENDIENTE|PAGADO|CANCELADO (VENCIDO se calcula)
-                         creado_en DATETIME)
-
--- CRM
-eventos_seguimientos    (id PK, id_cliente INT (→usuarios2.id) INDEX, id_evento INT NULL FK→eventos,
-                         tipo VARCHAR(15),      -- LLAMADA|WHATSAPP|CORREO|VISITA|NOTA
-                         descripcion TEXT, fecha DATETIME, proximo_contacto DATETIME NULL,
-                         estado VARCHAR(10) DEFAULT 'PENDIENTE',   -- PENDIENTE|HECHO
-                         id_usuario INT (→login.id) INDEX, creado_en DATETIME,
-                         INDEX (estado, proximo_contacto))
-
--- Archivos (genérica, D5)
-archivos                (id PK, entidad VARCHAR(40), id_entidad INT, nombre_original VARCHAR(255),
-                         nombre_guardado VARCHAR(255), ruta VARCHAR(255), mime VARCHAR(100), tamano INT,
-                         sucursal INT, id_usuario INT (→login.id), creado_en DATETIME,
-                         INDEX (entidad, id_entidad))
-```
-
-Soft-delete: **no**. El base no lo usa; los registros de negocio se cancelan por `estado` (`CANCELADO`), como `cotizaciones.estado = 2`.
-
-### Tablas del núcleo que se adaptan
-
-| Tabla | Cambio | Motivo |
+| Original (`social-events`) | En `base` | Commit |
 |---|---|---|
-| `usuarios2` | `+ tipo_persona VARCHAR(10)`, `+ origen VARCHAR(60)`, `+ notas TEXT`, `+ creado_en DATETIME` | D1 |
-| `cotizaciones` | `+ id_evento INT NULL` + índice | D2 |
-| `cotizaciones_items` | `+ origen VARCHAR(10) DEFAULT 'PRODUCTO'`, `+ id_paquete INT NULL` | D2 |
-| `calendar` | `+ id_evento INT NULL` + índice | D3 |
-| `facturas` | `+ id_evento INT NULL` + índice | D4 |
+| `92428a7` | `d44e983` | F1-1 LimpiezaTelecomCodigo: retira usos telecom del código compartido |
+| `b01a9ce` | `99a8948` | F1-2 LimpiezaTelecomTablas: elimina tablas y columnas telecom sin uso |
+| `957e110` | `b7458a0` | F2-0a1 LimpiezaTelecomAislado: borra Herramientas, Api, Rutas, Internet/Voz y crons ISP |
+| `b50b60a` | `68c8fe1` | docs(eventos): pendientes por fase tras F2-0a1 |
+| `2a5eb6b` | `8e64fe0` | F2-0a2 LimpiezaTelecomModulos: quita lo ISP de Calendario, Formatos, Ajustes, SMS/Oxxo y Reportes |
+| `f165308` | `e45e456` | docs(eventos): pendientes por fase tras F2-0a2 y smoke test en tests/smoke |
+| `25668a7` | `d8ecbc7` | F2-0a3 LimpiezaTelecomFinanzasCotizaciones: quita lo ISP de Finanzas y Cotizaciones |
+| `70c2788` | `0ae8ba4` | docs(eventos): cierre de F2-0a3 y SmokeA3Test en tests/smoke |
+| `00cec4e` | `65f79aa` | F2-0a3-fix-groupby: Finanzas compatible con ONLY_FULL_GROUP_BY de MySQL 8 (ANY_VALUE) |
+| `fa2fbab` | `90782e2` | docs(eventos): cierre de F2-0a3-fix-groupby y su prueba |
+| `92bcfda` | `54c26a5` | F2-0a3-barrido-groupby: reporte de consultas con GROUP BY bajo ONLY_FULL_GROUP_BY (solo análisis) |
+| `e6f1a66` | `9130b23` | docs(eventos): resumen del barrido ONLY_FULL_GROUP_BY en el documento C |
+| `1221486` | `41b9f47` | F2-0a4 LimpiezaTelecomClientes: quita lo ISP de Clientes (se limpia, no se borra) |
+| `5ec7be3` | `464fd3c` | docs(eventos): cierre de F2-0a4 y BASE_LIMPIA.md |
+| `4514e08` | `6a0c673` | F2-0a5 LimpiezaTelecomA5: retira las tablas y la configuración ISP (migración con down() probado) |
+| `4b25c07` | `252451d` | docs(eventos): cierre de F2-0a5 y clasificación final en BASE_LIMPIA.md |
+| `f2ef707` | `9567ed0` | F2-0a-reparacion-ajax: retira las llamadas a "ajax/…" (controlador inexistente) sin crear controlador Ajax |
+| `0a6ead1` | `3840aea` | F2-0a-reparacion-migas: migas y rutas de la instalación original (/admin) corregidas |
+| `baf633e` | `f42dd01` | docs(eventos): cierre de F2-0a-reparacion-ajax y pendientes de seguridad |
 
-### Datos semilla (migraciones)
-
-| Qué | Detalle |
-|---|---|
-| Permisos (`permiso`) | Padre `EVENTOS` (tipo 1, `clase` `fas fa-glass-cheers`). Menú: `EVENTOS_AGENDA`, `EVENTOS_LISTA`, `EVENTOS_CLIENTES`, `EVENTOS_CATALOGO`, `EVENTOS_CONTRATOS`, `EVENTOS_COBRANZA`, `EVENTOS_SEGUIMIENTOS`, `EVENTOS_REPORTES`. Especiales (`tipo 0, activo 2`): `EVENTOS_CANCELAR`, `EVENTOS_DESCUENTOS`. Widgets (`tipo 0, activo 3`): `WIDGET EVENTOS PROXIMOS`, `WIDGET EVENTOS POR COBRAR` |
-| Asignación | `login_permiso` del admin (id 18): `1` en el padre, `3` en hijos y widgets (mismo esquema que hoy) |
-| Widgets | Agregar las 2 claves a la lista fija de `Index::home` (`Index.php:58-70`) y `Dashboard::get_data` (`Dashboard.php:65-77`) + bloque en `dashboard/home.php` |
-| Plantillas (`formatos`, por sucursal) | `cotizacion_evento`, `cotizacion_evento_pie`, `cotizacion_evento_mail` (2), `contrato_evento`, `recibo_evento`, `recordatorio_pago_evento` (2), `recordatorio_pago_evento_sms` (3) |
-| `calendar_tipos` | `Evento` |
-| `tblconfiguration` | `eventos_anticipo_pct` = 50, `eventos_dias_recordatorio` = 3, `eventos_max_mb` = 10 |
-| Demo | 3 categorías, ~8 servicios (luz y sonido, banquetería, fotografía, decoración), 2 paquetes |
-
-### Relaciones
-
-```
-usuarios2 ─< eventos_clientes_contactos
-usuarios2 ─< eventos >─ eventos_tipos
-eventos ─< eventos_servicios_evento >─ eventos_servicios / eventos_paquetes
-eventos ─< cotizaciones (id_evento) ─< cotizaciones_items
-eventos ─< eventos_contratos ─ archivos (firmado)
-eventos ─< eventos_plan_pagos ─ facturas (id_factura) ─< operaciones / saldos
-eventos ── calendar (id_calendar / calendar.id_evento)
-usuarios2 ─< eventos_seguimientos >─ eventos
-login ─< eventos (id_responsable, creado_por), eventos_seguimientos (id_usuario)
-(── lógica hacia núcleo · FK física solo entre tablas eventos_*/archivos)
-```
+No se reaplicaron (son de Eventos y viven solo en `social-events`): `14e1e77` (F0, docs de diseño), `b6bf960` (F1-3 AdaptarNucleoEventos), `592ee14` (F1-4 CrearTablasEventos), `cb1f5cf` (F1-5 PermisosEventos), `8544616` (F1-6 PlantillasEventos) y `9bf18e0` (F1-7 DemoEventos).
 
 ---
 
 ## D9 · Inventario telecom y acción propuesta
+
+*Inventario original (F0). Su criterio hablaba del proyecto de Eventos; la base aplica el mismo: se elimina lo telecom.*
 
 **Criterio:** se elimina si no aporta a Eventos y nada que se conserve lo usa (o el uso se retira en la misma migración/commit). Cada eliminación de tabla lleva `down()` que la recrea vacía con su definición original.
 
@@ -237,27 +80,15 @@ login ─< eventos (id_responsable, creado_por), eventos_seguimientos (id_usuari
 | `Finanzas::addpago` / `registrar_pago` | Retirar bloques RouterOS y cambios de estado ISP (`:537`, `:930`, `:971`) |
 | `Dashboard` / `Index::home` / `dashboard/home.php` | Retirar widgets de emisores, tráfico, clientes online/conectados, tickets |
 | `Model_selectores` | Retirar funciones de OLT, perfiles, streaming, servers, emisores |
-| `SucursalFilter` | Retirar tipos `onu`, `router`, `servicio`, `ticket`, `instalacion` y sus rutas; agregar `evento` |
+| `SucursalFilter` | Retirar tipos `onu`, `router`, `servicio`, `ticket`, `instalacion` y sus rutas; agregar `evento` (hecho; en `base` no hay tipo `evento`: lo agrega la rama de Eventos) |
 | `FiltroSucursal::permiteNodo` | Eliminar |
-| `Clientes.php` (≈5 300 líneas, 140 referencias ISP) | **Decisión pendiente (ver resumen):** limpiar la ficha heredada o retirarla y dejar como pantalla de clientes la de Eventos |
+| `Clientes.php` (≈5 300 líneas, 140 referencias ISP) | **Decisión pendiente (ver resumen):** limpiar la ficha heredada o retirarla y dejar como pantalla de clientes la de Eventos (resuelto: se limpió en a4 y se adapta en su lugar en F2-1) |
 | Plantillas en `formatos` | Eliminar `avisocorte`, `avisopantalla`, `instalacion`, `afip`, `dian` (factura Colombia), `tlnotificacion`, `tlfactura` y las de pago recurrente si D4 no las usa |
 | Permisos en `permiso` | Eliminar `INSTALACIONES` (91), `ACEPTAR_INSTALACION` (108), `MAPA_CLIENTES` (9), `Servicios > Personalizado` se revisa en F1 |
 
-### Orden de migraciones propuesto para F1
-
-1. `LimpiezaTelecomCodigo` (commit de código: retiro de usos compartidos, sin tocar BD).
-2. `LimpiezaTelecomTablas` (drop de tablas y columnas; `down` las recrea vacías).
-3. `AdaptarNucleoEventos` (columnas nuevas en `usuarios2`, `cotizaciones`, `cotizaciones_items`, `calendar`, `facturas`).
-4. `CrearTablasEventos` (tablas `eventos_*` y `archivos`).
-5. `PermisosEventos` (permisos + asignación al admin).
-6. `PlantillasEventos` (formatos, `calendar_tipos`, `tblconfiguration`).
-7. `DemoEventos` (catálogo de ejemplo; `down` lo borra).
-
----
-
 ## Pendientes por fase (actualizado tras F2-0a-reparacion-ajax, commits `f2ef707` y `0a6ead1`)
 
-Inventario de qué queda como base reutilizable y qué es de Eventos: `docs/eventos/BASE_LIMPIA.md`.
+Inventario vigente de la base: `BASE_LIMPIA.md` (esta carpeta). F3, F4 y F6 son fases del plan de Eventos; los pendientes que aparecen bajo esos nombres son defectos [BASE] detectados durante la limpieza.
 
 Estrategia vigente desde F2: **adaptar los módulos del núcleo en su lugar** (Clientes, Servicios, Calendario, Cotizaciones, Finanzas, Almacén, SMS, Formatos, Ajustes, Reportes) y borrar solo lo ISP. No se crean `Clientes_eventos` ni `Catalogo`. Orden: código primero, tablas al final (a5).
 
@@ -303,7 +134,7 @@ Borrados `Herramientas`, `Herramientas_mikrotik`, `Api`, `Rutas`, `Model_trafico
 | `Model_reportes` (9 funciones de tickets y reportes de campo) | — | Borradas en a4 (sin llamadores). `get_all_reportes` ya se había borrado en a2 (N53) |
 | `Model_log::get_all_log_by_clientes` | — | a4: reemplazada por `Model_log::get_log_cliente` (D5) |
 | `Clientes::searchcliente` | — | a4: mismo endpoint, reescrito (N46); consumidores sin cambios |
-| Selector "Tipo" de `calendario/index.php:153-158` (6 opciones ISP) | F3 | Se rehace con `calendar_tipos` (tipo "Evento") |
+| Selector "Tipo" de `calendario/index.php:153-158` (6 opciones ISP) | F3 | Se rehace con `calendar_tipos` (en `base` la tabla queda vacía) |
 | `get_all_nodos_sms`, `get_all_emisores_sms`, `get_planes` | — | Borradas en a2 (sin llamadores) |
 
 ### [BASE] Hecho en F2-0a3-fix-groupby (`00cec4e`) · Defectos previos ONLY_FULL_GROUP_BY
@@ -315,7 +146,7 @@ No eran ISP ni los causó a3: en MySQL 8 (`ONLY_FULL_GROUP_BY`) estas consultas 
 
 ### [BASE] Barrido ONLY_FULL_GROUP_BY (`92bcfda`, solo reporte)
 
-Detalle en `docs/eventos/D_barrido_only_full_group_by.md`. Se ejecutaron todas las consultas agrupadas de `app/` (solo hay en `app/Models`). **No queda ninguna consulta viva y no ISP que falle.**
+Detalle en `D_barrido_only_full_group_by.md` (esta carpeta). Se ejecutaron todas las consultas agrupadas de `app/` (solo hay en `app/Models`). **No queda ninguna consulta viva y no ISP que falle.**
 
 | Consulta que falla | Motivo | Fase |
 |---|---|---|
@@ -346,9 +177,8 @@ Detalle en `docs/eventos/D_barrido_only_full_group_by.md`. Se ejecutaron todas l
 
 - `Clientes::dowload_doc` ya estaba roto antes de a4: usa `$this->model_socios` y `$this->permiso_sindicato`, que no existen. La pestaña Documentos de la ficha está comentada desde antes de F2. Arreglar al habilitar documentos.
 - `retirar_cliente` no tiene botón en la lista: la función JS existe pero nada la llama. Engancharla al adaptar la ficha.
-- Ficha: datos privados (`tbldatauserprivate`: Netflix, cámaras, cableado, WISP...) siguen leyéndose y mostrándose. a5 conservó la tabla como [BASE]; en F2-1 se decide qué campos sirven a Eventos.
+- Ficha: datos privados (`tbldatauserprivate`: Netflix, cámaras, cableado, WISP...) siguen leyéndose y mostrándose. a5 conservó la tabla como [BASE]; en F2-1 se decide qué campos se conservan.
 - `usuarios` (D2, se conservó en a5): `Bdatabase::new_campo`/`delete_campo` hacen `ALTER TABLE usuarios`, aunque la pantalla lista los campos de `usuarios2` (defecto previo). Decidir con los campos personalizados del cliente y, si deja de usarse, borrar la tabla.
-- Aplicar el stash `F2-wip Eventos_clientes` con su mini-inventario.
 
 ### F2-2 · Servicios
 
@@ -371,7 +201,7 @@ Migración `2026-11-16-100000_LimpiezaTelecomA5` (batch 5). `down()` recrea las 
 - **[BASE] temporales (con fase destino):** `tmpfactura` y `alquileres` → F2-2 (D1); `usuarios` → F2-1 (D2); columna `almacen.mac_producto` → fase de Almacén (D3).
 - **[ISP] Ajustes borrados (39):** `afip_*` (9), `openfactura_*` (12), ciclo ISP (`reconexion_cliente`, `notificacion_nodo`, `tipo_reconexion`, `facturacontinua`, `cron_corte`, `sms_suspendido`, `vpnssh`, `tokenssh`, `reconexion_texto`), crons ISP (`cron_pantalla`, `cron_pago1`–`cron_pago3`, `cron_factura`, `cron_comprime_trafico`), `mora_cliente` y `mora_texto` (D4; se quitaron de Ajustes > Facturación) y `vpnweb` (D5). Se conservan `sms_alpagar` (sin consumidor hoy → F6) y `cron_backup`.
 - **[ISP] Plantillas borradas:** 13 `tipoaviso` (16 filas; `instalacion` tenía 4). Snapshot comprimido con SHA-1 en la migración.
-- **[ISP] `calendar_tipos` borrados:** Instalación (1), " Mantenimiento" (2, con espacio inicial), Soporte (3), Desinstalación (4), Migración (5). Queda "Evento" (10). La tabla tiene charset mixto (tabla latin1, columnas utf8mb3); se preserva tal cual.
+- **[ISP] `calendar_tipos` borrados:** Instalación (1), " Mantenimiento" (2, con espacio inicial), Soporte (3), Desinstalación (4), Migración (5). En `base` no queda ningún tipo (D4); el tipo "Evento" lo agrega la rama de Eventos. La tabla tiene charset mixto (tabla latin1, columnas utf8mb3); se preserva tal cual.
 - **[ISP] Permisos apagados (`activo` 2 → 0, sin borrar filas):** `RUTAS` (101), `CLIENTE_CONFIGURACION` (102), `CREAR_Y_ELIMINAR_SALDOS` (104), `CAMBIOS_MASIVOS` (147), `ZONAS` (148). `down()` los regresa a 2.
 - **Código:** `Ajustes` sin mora; `Editor_plantillas` sin `afip`, `dian`, `contrato` e `instalacion` en la lista de vista previa; `SucursalFilter` sin el tipo `instalacion`; `Model_formatos::get_formato_install` borrada.
 - **Correcciones al inventario:** `openfactura_*` son 12 ajustes (este documento decía 8). La tabla `z` no existe: era `zonas` cortado por `GROUP_CONCAT` en el reporte de tablas.
@@ -408,16 +238,23 @@ No se creó controlador `Ajax`: ninguna llamada viva lo necesitaba (las vivas ya
 - PDF de Formatos se escribe con nombre fijo en `./files/pdfs/` (la Carta de adeudo, con nombre vacío: `files/pdfs/.pdf`) → R3, F4.
 - `Model_sms::find_clientes` no filtra por sucursal → F4/F6 (con `Notificador`).
 
-### F6 · Cobranza de eventos
+### F6 · Cobranza
 
-- Recibos de eventos: `{corte}` del recibo POS hoy sale vacío (`// TODO F6` en `Finanzas::transacciones`); debe mostrar la próxima parcialidad del plan de pagos.
+- Recibos: `{corte}` del recibo POS hoy sale vacío (`// TODO F6` en `Finanzas::transacciones`); debe mostrar la próxima parcialidad del plan de pagos.
 - `nav_addpago`: el selector "Día pago" (`$diapago`, siempre 0 desde F1) y la etiqueta "Registrar pago y Activar" (la activación era MikroTik) quedan por revisar al rehacer el cobro.
 - Restos AFIP en Finanzas (N87): botón oculto en `popover_print.php:11` y alerta `data.afip` en `registrar_pago.php:251`. Quitarlos al rehacer el cobro.
 - `sms_alpagar` (se conservó en a5): hoy no tiene consumidor; usarlo o borrarlo con los avisos de pago. Si hace falta mora por parcialidad, se define un ajuste propio (`mora_*` se borró en a5).
 
 ### Smoke test (`tests/smoke/`)
 
-Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (25 tablas; limpieza por `descripcion LIKE 'smoke\_%'`). Desde a4 limpia también `notas` de clientes `smoke_` (trait y `run.sh`; `save_nota` escribe ahí); `notas` no está entre las 25 tablas comparadas, así que `SmokeA4Test` restaura su `AUTO_INCREMENT`. Pruebas: `SmokeBaseTest` (9), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2), `SmokeA4Test` (4), `SmokeA5Test` (3), `SmokeReparacionAjaxTest` (9). Desde a5, `SmokeA4Test` verifica las tablas ISP como "no existe" y `SmokeA5Test` revisa el esquema, la configuración y 21 pantallas base sin las tablas ISP. `SmokeReparacionAjaxTest` revisa que no queden llamadas `ajax/…` ni rutas `/admin`, y prueba Cloud, Log, logo de General, Pasarelas (otras formas), System y el guardado de plantillas comparando `CHECKSUM` de `cloud`, `formatos` y `pasarelaotros`; desde esa fase el trait y `run.sh` limpian también `pasarelaotros` con prefijo `smoke_`.
+Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (en `base`, 19 tablas del núcleo; limpieza por `descripcion LIKE 'smoke\_%'`). Desde a4 limpia también `notas` de clientes `smoke_` (trait y `run.sh`; `save_nota` escribe ahí); `notas` no está entre las tablas comparadas, así que `SmokeA4Test` restaura su `AUTO_INCREMENT`. Pruebas en `base`: `SmokeBaseTest` (7), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2), `SmokeA4Test` (4), `SmokeA5Test` (3), `SmokeReparacionAjaxTest` (9), `SmokeBaseLimpiaTest` (2): 42.
+
+Desde la fase `crear-base`:
+- **Puntos de extensión (D6):** una rama que agrega módulos no edita el arnés: crea `tests/smoke/extra.sh` (`EXTRA_TABLAS` y `limpieza_extra()`), `tests/smoke/extra_limpieza.php` (DELETE por prefijo `smoke_` que usa `SmokeTrait::limpiezaExtra()`) y sus propias pruebas. La base no tiene esos archivos.
+- **Base de destino (N138):** `run.sh` imprime `Base de datos destino` y `Migraciones aplicadas` antes de tocar nada y pasa `SMOKE_DB_ESPERADA`; `SmokeTrait` falla sin escribir si la app o las pruebas apuntan a otra base. Ver `OPERACIONES.md`.
+- **`SmokeBaseLimpiaTest`:** verifica que la base no tiene tablas, columnas, permisos, plantillas, ajustes ni código de Eventos; con la tabla `eventos` presente se omite (N143).
+- **`SmokeBaseTest::testMenu`:** el menú "Clientes" debe verse si `HOME` está activo (base, D3) y no verse si está apagado.
+- Las pruebas de plantillas y menú de Eventos (`testPlantillasEventosRenderizan`, `testMenuEventos`) salieron de `SmokeBaseTest` y viven en la rama de Eventos. Desde a5, `SmokeA4Test` verifica las tablas ISP como "no existe" y `SmokeA5Test` revisa el esquema, la configuración y 21 pantallas base sin las tablas ISP. `SmokeReparacionAjaxTest` revisa que no queden llamadas `ajax/…` ni rutas `/admin`, y prueba Cloud, Log, logo de General, Pasarelas (otras formas), System y el guardado de plantillas comparando `CHECKSUM` de `cloud`, `formatos` y `pasarelaotros`; desde esa fase el trait y `run.sh` limpian también `pasarelaotros` con prefijo `smoke_`.
 
 - `SmokeA3FixGroupbyTest` genera `writable/smoke/Model_finanzas_ref.php` desde `git show 70c2788` (versión previa al fix) y cambia `sql_mode` solo en la sesión de la prueba.
 - `run.sh` reintenta las lecturas de conteo/`CHECKSUM`/`AUTO_INCREMENT` que salgan vacías y, si siguen vacías, escribe `ERR` (no restaura a ciegas y lo reporta como error).
@@ -436,4 +273,4 @@ Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núc
 | 2026-11-15 (F2-0a4, defecto de código previo) | `facturaitems` (vía `Model_clientes::delete_join_facturas_items`) | Al eliminar un cliente con "todos los datos" filtraba `f.id = <idcliente>` (concatenado): borraba los items de la factura de OTRO cliente cuyo id coincidiera con el id del cliente | `f.idcliente = ?` con parámetro (`1221486`); `SmokeA4Test` borra un cliente `smoke_` y verifica que se conservan los items de una factura con id = id del cliente | Cerrado. Sin datos afectados en esta base (0 facturas); en instalaciones con historial no se puede saber si ocurrió |
 | 2026-11-16 (F2-0a5, diferencia aceptada) | `agenda` (`AUTO_INCREMENT`) | El rollback de a5 recrea `agenda` vacía: sus 4 filas ISP (Instalación, Mantenimiento, Soporte, Desinstalación) no se restauran, por decisión, y el `AUTO_INCREMENT` pasa de 5 a ninguno | Tolerado por N83; es la única diferencia de DDL tras el rollback (20/20 `SHOW CREATE TABLE` iguales sin `AUTO_INCREMENT`). Las filas están en el respaldo `a5_20261116_232955` | Cerrado |
 
-Todo esto va también al README de F10 ("Incidentes y lecciones aprendidas").
+Los incidentes de la rama `base` desde la fase `crear-base` están en `INCIDENTES.md`.
