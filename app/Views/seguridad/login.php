@@ -169,7 +169,7 @@ $banner       = base_url('public/images/login-bg/' . rawurlencode($img));
     <section class="bienvenida">
       <span class="bienvenida__etiqueta">Panel de administración</span>
       <h1><?= esc($empresa) ?></h1>
-      <p>Administra clientes, servicios, eventos, agenda desde un solo lugar.</p>
+      <p>Administra clientes, servicios, agenda y finanzas desde un solo lugar.</p>
     </section>
 
     <section class="tarjeta" id="tarjeta">

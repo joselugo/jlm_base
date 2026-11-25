@@ -11,10 +11,10 @@ use CodeIgniter\Database\Migration;
  *  - Borra 20 tablas ISP (todas vacías salvo agenda, 4 filas que duplicaban los tipos ISP de calendar_tipos).
  *  - Borra 39 ajustes de tblconfiguration (afip_* 9, openfactura_* 12, ciclo ISP, crons ISP, mora_*, vpnweb).
  *  - Borra las plantillas ISP de formatos (16 filas: afip, dian, avisocorte, avisopantalla, avisosms, avisosms2, avisosms3, smscorte, tlfactura, tlnotificacion, instalacion, contrato, smsbienvenida).
- *  - Borra los tipos de agenda ISP de calendar_tipos (ids 1-5; queda "Evento").
+ *  - Borra los tipos de agenda ISP de calendar_tipos (ids 1-5; en base no queda ningún tipo).
  *  - Apaga 5 permisos sin uso (activo = 0; no se borran filas ni asignaciones).
  *
- * Se conservan a propósito (ver docs/eventos/BASE_LIMPIA.md): tbldatauserprivate, tipodocumento (ficha y
+ * Se conservan a propósito (ver docs/base/BASE_LIMPIA.md): tbldatauserprivate, tipodocumento (ficha y
  * documentos del cliente), tmpfactura y alquileres (Servicios > Personalizado, se retiran en F2-2), usuarios
  * (Bdatabase, se decide en F2-1) y almacen.mac_producto (Almacén).
  *

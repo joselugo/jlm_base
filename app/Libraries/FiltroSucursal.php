@@ -12,11 +12,11 @@ use CodeIgniter\Database\BaseBuilder;
  *   ""     ninguna (no ve datos de sucursal)
  *
  * Toda consulta de datos que pertenecen a una sucursal (clientes, facturas, pagos,
- * cotizaciones, eventos, calendario, almacén, gastos...) debe pasar por aquí.
+ * cotizaciones, calendario, almacén, gastos...) debe pasar por aquí.
  * Relación de cada dato con su sucursal:
  *   clientes          usuarios2.sucursal
  *   facturas / pagos  usuarios2.sucursal del cliente (facturas.idcliente, operaciones.idcliente)
- *   eventos, cotizaciones, calendar, almacen: columna sucursal; gastos: idsucursal
+ *   cotizaciones, calendar, almacen: columna sucursal; gastos: idsucursal
  *   (F2-0a2: se retiraron servicios ISP, tickets y routers/nodos; permiteNodo ya no existe)
  */
 final class FiltroSucursal

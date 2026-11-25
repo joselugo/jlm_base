@@ -21,7 +21,7 @@ class Servicios extends BaseController
     date_default_timezone_set('America/Mexico_City');
     session();
   }
-  // Internet y Voz (planes ISP) se retiraron en F2-0a1. Queda Personalizado, que se adapta a Eventos en F2-2.
+  // Internet y Voz (planes ISP) se retiraron en F2-0a1. Queda Personalizado, que se adapta como catálogo genérico en F2-2.
   public function personalizado()
   {
     $permiso = $this->seguridad->Acceso('PERSONALIZADO', 'LECTURA', $_SESSION['id_usuario8291']);

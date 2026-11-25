@@ -54,14 +54,18 @@ final class SmokeA5Test extends CIUnitTestCase
         $db = db_connect();
         $this->assertCount(39, self::AJUSTES);
         $this->assertSame(0, $db->table('tblconfiguration')->whereIn('setting', self::AJUSTES)->countAllResults(), 'Quedan ajustes ISP');
-        foreach (['sms_alpagar', 'cron_backup', 'eventos_anticipo_pct', 'eventos_dias_recordatorio', 'eventos_max_mb', 'nfacturalegal'] as $s) {
+        foreach (['sms_alpagar', 'cron_backup', 'nfacturalegal'] as $s) {
             $this->assertSame(1, $db->table('tblconfiguration')->where('setting', $s)->countAllResults(), "Falta el ajuste $s");
         }
         $this->assertSame(0, $db->table('formatos')->whereIn('tipoaviso', self::PLANTILLAS)->countAllResults(), 'Quedan plantillas ISP');
-        foreach (['cotizacion', 'recibo', 'recibopos', 'factura', 'contrato_evento', 'cotizacion_evento', 'recibo_evento'] as $p) {
+        foreach (['cotizacion', 'recibo', 'recibopos', 'factura'] as $p) {
             $this->assertGreaterThan(0, $db->table('formatos')->where('tipoaviso', $p)->countAllResults(), "Falta la plantilla $p");
         }
-        $this->assertSame(['Evento'], array_column($db->table('calendar_tipos')->get()->getResultArray(), 'titulo'));
+        // Sin los 5 tipos ISP; en base no queda ninguno (D4). Una rama puede agregar los suyos (Eventos: "Evento").
+        $this->assertSame([], array_values(array_intersect(
+            [' Mantenimiento', 'Instalacion', 'Soporte', 'Desinstalacion', 'Migracion'],
+            array_column($db->table('calendar_tipos')->get()->getResultArray(), 'titulo')
+        )));
         $activos = array_column($db->table('permiso')->select('clave, activo')->whereIn('clave', self::PERMISOS)->get()->getResultArray(), 'activo', 'clave');
         ksort($activos);
         $esperado = array_fill_keys(self::PERMISOS, '0');
@@ -97,9 +101,14 @@ final class SmokeA5Test extends CIUnitTestCase
         $this->assertStringNotContainsString('mora_cliente', $f);
         $this->assertStringNotContainsString('mora_texto', $f);
 
-        // Agenda: solo el tipo Evento
+        // Agenda: get_tipos responde y no devuelve tipos ISP (en base, la lista está vacía: D4)
         $tipos = $this->jsonCrudo($this->get('calendario/get_tipos'));
-        $this->assertSame(['Evento'], array_column($tipos['row'] ?? [], 'titulo'), 'calendario/get_tipos responde {"row": [...]}');
+        $this->assertIsArray($tipos, 'calendario/get_tipos debe responder JSON');
+        $this->assertSame(
+            array_column(db_connect()->table('calendar_tipos')->get()->getResultArray(), 'titulo'),
+            array_column($tipos['row'] ?? [], 'titulo'),
+            'calendario/get_tipos responde {"row": [...]} con los tipos de calendar_tipos'
+        );
 
         // N46: el buscador sigue encontrando al cliente sin servicio
         $r = $this->jsonCrudo($this->get('clientes/searchcliente', ['term' => 'smoke_a5_cli']));

@@ -996,7 +996,7 @@ class Finanzas extends BaseController
           $html_recibo = $this->formatos->get_formato_recibopos();
           $alloperaciones = $this->finanzas->get_operaciones($idfactura);
           // F2-0a3: {corte} era la próxima fecha de corte del servicio ISP (tblavisouser.diapago); se imprime vacío.
-          // TODO F6: recibos de eventos (próxima parcialidad del plan de pagos).
+          // TODO F6: próxima parcialidad del plan de pagos (hoy {corte} sale vacío).
           $nuevafecha = "";
           if ($html_recibo[0]->posicion == "") {
             $posicion = "-P";

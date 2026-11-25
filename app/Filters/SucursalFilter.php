@@ -13,7 +13,7 @@ use Config\Services;
  * Impide abrir por id datos de una sucursal que el usuario no tiene.
  *
  * Los listados se filtran en cada consulta (FiltroSucursal), pero muchas pantallas
- * reciben el id de un cliente, factura, cotización, evento o instalación (heredada):
+ * reciben el id de un cliente, factura o cotización:
  * con solo cambiar el número se veían datos de otra sucursal. Este filtro
  * corre antes de cualquier controlador y revisa esos parámetros (GET y POST).
  *
@@ -30,7 +30,7 @@ class SucursalFilter implements FilterInterface
 
     /**
      * "controlador/metodo" (minúsculas) => [parámetro => tipo].
-     * Tipos: cliente, factura, cotizacion, evento.
+     * Tipos: cliente, factura, cotizacion. Un módulo nuevo agrega aquí su tipo y sus rutas.
      *
      * (Retirados: servicio en F2-0a2, al quedar sin rutas tras borrar Herramientas en F2-0a1;
      * instalacion en F2-0a5, sin rutas desde F2-0a4 y junto con la tabla instalaciones.)
@@ -55,7 +55,6 @@ class SucursalFilter implements FilterInterface
         'cotizaciones/acepcot' => ['id' => 'cotizacion'],
         'cotizaciones/deletecot' => ['id' => 'cotizacion'],
         'cotizaciones/resendmail' => ['id' => 'cotizacion'],
-        // Eventos: las rutas que reciban el id de un evento se agregan aquí (desde F2)
     ];
 
     public function before(RequestInterface $request, $arguments = null)
@@ -94,7 +93,6 @@ class SucursalFilter implements FilterInterface
             'cliente'     => $db->table('usuarios2')->select('sucursal')->where('id', $id)->get()->getRow(),
             'factura'     => $db->table('facturas f')->select('u.sucursal')->join('usuarios2 u', 'u.id = f.idcliente')->where('f.id', $id)->get()->getRow(),
             'cotizacion'  => $db->table('cotizaciones')->select('sucursal')->where('id', $id)->get()->getRow(),
-            'evento'      => $db->table('eventos')->select('sucursal')->where('id', $id)->get()->getRow(),
             default       => null,
         };
 

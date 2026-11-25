@@ -24,14 +24,29 @@ export MYSQL_PWD="$(envval password)"
 [ -z "$DB_NAME" ] && { echo "No se encontró database.default.database en .env"; exit 2; }
 q(){ "$D/mysql" -h "${DB_HOST:-localhost}" -P "${DB_PORT:-3306}" -u "$DB_USER" "$DB_NAME" -N -e "$1" 2>/dev/null | tr -d '\r'; }
 
+# Base de destino (N138): se imprime y se verifica antes de tocar nada. El arnés NO acepta otra base por
+# variables de entorno (N136): el PHP de XAMPP no carga el entorno en $_ENV y el .env gana. Para probar
+# otra base se usa un worktree con su propio .env (docs/base/OPERACIONES.md).
+MIG=$(q "SELECT COUNT(*) FROM migrations")
+{ echo "Base de datos destino: $DB_NAME"; echo "Migraciones aplicadas: ${MIG:-ERR}"; } | tee "$OUT/destino.txt"
+[ -z "$MIG" ] && { echo "No se pudo leer migrations en $DB_NAME: aborto sin tocar nada"; exit 2; }
+
 NUCLEO="logsistema loglogin login permiso login_permiso usuarios2 cotizaciones cotizaciones_items facturas operaciones saldos formatos calendar tblconfiguration sucursal productos almacen facturaitems gastos"
-EVENTOS="eventos_categorias eventos_servicios eventos_paquetes eventos_paquetes_servicios eventos_clientes_contactos eventos"
+
+# Punto de extensión (D6): una rama que agrega módulos (p. ej. Eventos) crea tests/smoke/extra.sh con
+#   EXTRA_TABLAS="..."      tablas que también se comparan (conteo, CHECKSUM, AUTO_INCREMENT)
+#   limpieza_extra(){ ...}  borrado de sus registros smoke_ (siempre con WHERE); corre antes que la del núcleo
+# La base no tiene extra.sh: compara solo las 19 tablas del núcleo.
+EXTRA_TABLAS=""
+limpieza_extra(){ :; }
+[ -f "$S/extra.sh" ] && . "$S/extra.sh"
+echo "Tablas comparadas: $(echo $NUCLEO $EXTRA_TABLAS | wc -w)$([ -f "$S/extra.sh" ] && echo " (con tests/smoke/extra.sh)")"
 
 # Una consulta puede devolver vacío de forma transitoria; se reintenta y, si sigue vacía, se escribe
 # "ERR" para que los campos nunca se corran (antes un CHECKSUM vacío dejó sin restaurar un AUTO_INCREMENT).
 leer(){ local v; for _ in 1 2 3; do v=$(q "$1" | awk "{print \$$2}"); [ -n "$v" ] && { echo "$v"; return; }; sleep 1; done; echo "ERR"; }
 estado(){
-  for t in $NUCLEO $EVENTOS; do
+  for t in $NUCLEO $EXTRA_TABLAS; do
     n=$(leer "SELECT COUNT(*) FROM $t" 1)
     c=$(leer "CHECKSUM TABLE $t" 2)
     ai=$(leer "SET SESSION information_schema_stats_expiry=0; SELECT IFNULL(AUTO_INCREMENT,'-') FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='$t'" 1)
@@ -53,7 +68,7 @@ mkdir -p "$COPIA_PDFS"; cp -pa "$PDFS/." "$COPIA_PDFS/" 2>/dev/null
 
 filtro=()
 [ -n "${1:-}" ] && filtro=(--filter "$1")
-env "database.tests.hostname=${DB_HOST:-localhost}" "database.tests.port=${DB_PORT:-3306}" \
+env "SMOKE_DB_ESPERADA=$DB_NAME" "database.tests.hostname=${DB_HOST:-localhost}" "database.tests.port=${DB_PORT:-3306}" \
     "database.tests.database=$DB_NAME" "database.tests.username=$DB_USER" "database.tests.password=$MYSQL_PWD" \
     "$PHP_BIN" vendor/bin/phpunit -c "$S/phpunit.xml" "${filtro[@]}" "$S" > "$OUT/ultimo.txt" 2>&1
 code=$?
@@ -64,9 +79,8 @@ cp -pa "$COPIA_PDFS/." "$PDFS/" 2>/dev/null
 # Red de seguridad (mismo orden y WHERE que SmokeTrait::limpiarSmoke)
 P="LIKE 'smoke\\\\_%'"
 CLI="SELECT id FROM usuarios2 WHERE nombre $P"; OPE="SELECT id FROM login WHERE username $P"
-q "DELETE FROM eventos_paquetes WHERE nombre $P; DELETE FROM eventos_servicios WHERE nombre $P; DELETE FROM eventos_categorias WHERE nombre $P;
-   DELETE FROM eventos_clientes_contactos WHERE id_cliente IN ($CLI);
-   DELETE FROM facturaitems WHERE idfactura IN (SELECT id FROM facturas WHERE idcliente IN ($CLI)); DELETE FROM almacen WHERE serial_producto $P; DELETE FROM productos WHERE producto $P;
+limpieza_extra
+q "DELETE FROM facturaitems WHERE idfactura IN (SELECT id FROM facturas WHERE idcliente IN ($CLI)); DELETE FROM almacen WHERE serial_producto $P; DELETE FROM productos WHERE producto $P;
    DELETE FROM operaciones WHERE idcliente IN ($CLI);
    DELETE FROM saldos WHERE idorigen IN (SELECT id FROM facturas WHERE idcliente IN ($CLI)); DELETE FROM facturas WHERE idcliente IN ($CLI);
    DELETE FROM calendar WHERE title $P; DELETE FROM gastos WHERE descripcion $P; DELETE FROM cotizaciones_items WHERE idcotizacion IN (SELECT id FROM (SELECT id FROM cotizaciones WHERE nombres $P) x);
@@ -86,7 +100,7 @@ done < "$OUT/antes.txt"
 grep -q " ERR" "$OUT/antes.txt" && echo "[ERROR] La foto de 'antes' tiene lecturas fallidas: $(grep ' ERR' "$OUT/antes.txt" | tr '\n' ';')"
 estado > "$OUT/despues.txt"
 
-echo "== Núcleo y Eventos: tabla | filas antes→después | checksum | auto_increment =="
+echo "== Tablas comparadas: tabla | filas antes→después | checksum | auto_increment =="
 paste -d' ' "$OUT/antes.txt" "$OUT/despues.txt" | while read -r t n1 c1 a1 _ n2 c2 a2; do
   marca="ok"; { [ "$n1" != "$n2" ] || [ "$c1" != "$c2" ] || [ "$a1" != "$a2" ]; } && marca="CAMBIÓ"
   printf "%-28s %6s→%-6s %-8s %s→%s %s\n" "$t" "$n1" "$n2" "$( [ "$c1" = "$c2" ] && echo igual || echo distinto)" "$a1" "$a2" "$marca"

@@ -53,55 +53,16 @@ final class SmokeBaseTest extends CIUnitTestCase
             $this->assertStringContainsString("<span>$m</span>", $menu, "Falta $m en el menú");
         }
         $this->assertStringContainsString('Almac', $menu);
-        $this->assertStringNotContainsString('<span>Clientes</span>', $menu, 'Clientes sigue en el menú');
+        // Menú "Clientes" (permiso HOME): visible en base (D3); en una rama que lo apague, no debe verse.
+        $homeActivo = (int) db_connect()->table('permiso')->select('activo')->where('clave', 'HOME')->get()->getRow()->activo;
+        if ($homeActivo > 0) {
+            $this->assertStringContainsString('<span>Clientes</span>', $menu, 'Falta Clientes en el menú (HOME activo)');
+            $this->assertStringContainsString('href="#clientes"', $menu, 'Falta la lista de clientes en el menú');
+        } else {
+            $this->assertStringNotContainsString('<span>Clientes</span>', $menu, 'Clientes sigue en el menú (HOME apagado)');
+        }
         foreach (['clientes/instalaciones', 'clientes/mapaclientes'] as $url) {
             $this->assertStringNotContainsString($url, $menu, "$url sigue en el menú");
-        }
-    }
-
-    public function testPlantillasEventosRenderizan(): void
-    {
-        $db   = db_connect();
-        $nSuc = $db->table('sucursal')->countAllResults();
-        $tipos = ['cotizacion_evento', 'cotizacion_evento_pie', 'cotizacion_evento_mail', 'contrato_evento',
-            'recibo_evento', 'recordatorio_pago_evento', 'recordatorio_pago_evento_sms'];
-        foreach ($tipos as $t) {
-            $this->assertSame($nSuc, $db->table('formatos')->where('tipoaviso', $t)->countAllResults(), "Plantilla $t por sucursal");
-        }
-        $this->assertSame(1, $db->table('calendar_tipos')->where('titulo', 'Evento')->countAllResults());
-        $this->assertSame('50', ajuste_sistema('eventos_anticipo_pct'));
-
-        $ejemplo = ['{url}' => '', '{folio}' => 'E-1', '{nombre_cliente}' => 'Cliente', '{items}' => '<tr><td>1</td><td>S1</td><td>Audio</td><td>x</td><td>1</td><td>1</td><td>serv</td><td>1</td></tr>',
-            '{servicios}' => '<p>servicios</p>', '{plan_pagos}' => '<p>plan</p>'];
-        foreach (['cotizacion_evento', 'contrato_evento', 'recibo_evento'] as $t) {
-            $html = html_entity_decode((string) $db->table('formatos')->where('tipoaviso', $t)->get(1)->getRow()->html);
-            $html = preg_replace('~<tr[^>]*>\s*<td[^>]*>\s*\{items\}\s*</td>\s*</tr>~i', '{items}', $html);
-            $html = strtr($html, $ejemplo + \App\Libraries\CamposPlantilla::valores($html, $db->table('sucursal')->get(1)->getRow()));
-            $mpdf = new \Mpdf\Mpdf(['format' => 'LETTER', 'tempDir' => sys_get_temp_dir()]);
-            $mpdf->WriteHTML($html);
-            $this->assertStringStartsWith('%PDF', $mpdf->Output('', 'S'), "$t no genera PDF");
-        }
-    }
-
-    public function testMenuEventos(): void
-    {
-        $_SESSION = UsuarioSesion::desdeUsuario((new UsuarioModel())->find(self::$admin))->aSesion();
-        $seg      = new Class_seguridad();
-        $menu     = $seg->pintar_menu(self::$admin);
-        $this->assertStringContainsString('<span>Eventos</span>', $menu, 'Falta el padre EVENTOS');
-        $this->assertStringContainsString('fas fa-glass-cheers', $menu);
-        foreach (['eventos/agenda', 'eventos', 'eventos_clientes', 'eventos_catalogo', 'eventos_contratos',
-            'eventos_cobranza', 'eventos_seguimientos', 'eventos/reportes'] as $url) {
-            $this->assertStringContainsString('href="#' . $url . '" data-toggle="ajax"', $menu, "Falta el hijo $url");
-        }
-        $this->assertLessThan(strpos($menu, '#eventos/reportes'), strpos($menu, '#eventos/agenda'));
-        $this->assertLessThan(strpos($menu, '<span>Eventos</span>'), strpos($menu, '<span>Servicios</span>'));
-        foreach (['Cancelar eventos', 'Aplicar descuentos', 'Próximos eventos'] as $noMenu) {
-            $this->assertStringNotContainsString($noMenu, $menu, "$noMenu no debe estar en el menú");
-        }
-        $this->assertSame(1, $seg->verificar_permiso(self::$admin, $seg->clave_permiso('EVENTOS')));
-        foreach (['EVENTOS_LISTA', 'EVENTOS_COBRANZA', 'EVENTOS_CANCELAR', 'WIDGET EVENTOS PROXIMOS'] as $clave) {
-            $this->assertSame(3, $seg->verificar_permiso(self::$admin, $seg->clave_permiso($clave)), $clave);
         }
     }
 

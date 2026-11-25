@@ -25,9 +25,13 @@ trait SmokeTrait
     /** WHERE de los registros smoke_ (MySQL: "\_" es un guion bajo literal en LIKE). */
     protected const PREFIJO = "LIKE 'smoke\\_%'";
 
+    /** true solo si la app y las pruebas apuntan a la base que run.sh respaldó (N138). */
+    private bool $baseVerificada = false;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->verificarBaseDestino();
         $this->limpiarSmoke();
         $this->operador = $this->crearOperador('admin', '%%', copiarDe: self::$admin, extra: [
             'WIDGET TRANSACCIONES' => 3, 'WIDGET FACTURAS NO PAGADAS' => 3, 'WIDGET RESUMEN DEL SISTEMA' => 3,
@@ -36,8 +40,28 @@ trait SmokeTrait
         $this->sucursalesOperador = '%%';
     }
 
+    /**
+     * N138: antes de escribir nada, la conexión de la app (default) y la de las pruebas (tests) deben ser
+     * la base que run.sh imprimió, respaldó y compara (SMOKE_DB_ESPERADA). Si no, la prueba falla sin escribir.
+     */
+    private function verificarBaseDestino(): void
+    {
+        $esperada = (string) getenv('SMOKE_DB_ESPERADA');
+        $app      = \Config\Database::connect('default')->getDatabase();
+        $pruebas  = db_connect()->getDatabase();
+        if ($esperada === '' || $app !== $esperada || $pruebas !== $esperada) {
+            $this->fail("Base de destino inesperada: run.sh='$esperada', app(default)='$app', pruebas(tests)='$pruebas'. No se escribe nada.");
+        }
+        $this->baseVerificada = true;
+    }
+
     protected function tearDown(): void
     {
+        if (! $this->baseVerificada) {
+            parent::tearDown();
+
+            return;
+        }
         $this->limpiarSmoke();
         parent::tearDown();
     }
@@ -240,6 +264,20 @@ trait SmokeTrait
         return $salida;
     }
 
+    /**
+     * Punto de extensión (D6): una rama que agrega módulos (p. ej. Eventos) crea tests/smoke/extra_limpieza.php,
+     * que devuelve fn (string $prefijo): list<string> con sus DELETE por prefijo smoke_ (siempre con WHERE).
+     * Corren antes que los del núcleo. La base no tiene ese archivo.
+     *
+     * @return list<string>
+     */
+    protected function limpiezaExtra(): array
+    {
+        $archivo = __DIR__ . '/extra_limpieza.php';
+
+        return is_file($archivo) ? (require $archivo)(self::PREFIJO) : [];
+    }
+
     /** Borra solo registros smoke_ (o colgados de uno), siempre con WHERE. */
     protected function limpiarSmoke(): void
     {
@@ -249,10 +287,7 @@ trait SmokeTrait
         $ope = "SELECT id FROM login WHERE username $p";
         $cot = "SELECT id FROM cotizaciones WHERE nombres $p";
         foreach ([
-            "DELETE FROM eventos_paquetes WHERE nombre $p",
-            "DELETE FROM eventos_servicios WHERE nombre $p",
-            "DELETE FROM eventos_categorias WHERE nombre $p",
-            "DELETE FROM eventos_clientes_contactos WHERE id_cliente IN ($cli)",
+            ...$this->limpiezaExtra(),
             "DELETE FROM facturaitems WHERE idfactura IN (SELECT id FROM facturas WHERE idcliente IN ($cli))",
             "DELETE FROM almacen WHERE serial_producto $p",
             "DELETE FROM productos WHERE producto $p",
