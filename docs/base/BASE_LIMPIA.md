@@ -55,12 +55,35 @@ La tabla `z` que aparecía como "sin clasificar" no existe: era `zonas` cortado 
 
 ### [BASE]
 
+**Módulos de primer nivel (permisos v2, F2-0b, migración `PermisosV2Base`).** Orden del menú con saltos de 10:
+un módulo de negocio inserta sus padres entre los de la base sin tocarlos (Eventos usa 15–17).
+
+| orden | Padre (id) | clave | Hijos de menú |
+|---|---|---|---|
+| 10 | Clientes (2) | `HOME` | `LISTA_CLIENTES` |
+| 20 | Calendario (7) | `CALENDARIO` | `AGENDA`, `LOG_CALENDARIO` |
+| 30 | Cotizaciones (27) | `COTIZACIONES` | `LISTA_COTIZACIONES` |
+| 40 | Finanzas (92) | `FINANZAS` | `REGISTRAR_PAGO`, `TRANSACCIONES`, `FACTURAS`, `INGRESOS`, `ESTADISTICAS` |
+| 50 | Servicios (118) | `SERVICIOS` | `PERSONALIZADO` |
+| 60 | Almacén (5) | `ALMACEN` | `PRODUCTOS`, `PROVEEDORES`, `TIPOS_DE_PRODUCTOS` |
+| 70 | Reportes (nuevo) | `REPORTES` | `BALANCE_GENERAL` (antes en Finanzas) |
+| 80 | Formatos (72) | `FORMATOS` | (sin hijos; enlace directo) |
+| 90 | SMS (10) | `SMS_MODULO` | `SMS_ENVIADOS` |
+| 100 | Ajustes (95) | `AJUSTES` | (sin hijos de menú; enlace directo) |
+
+`SMS_MODULO` y no `SMS`: esa clave es del permiso especial Ajustes > Sms (149) y la columna es única. Acceso a
+`REPORTES`: lectura para quien ya veía `BALANCE_GENERAL`. El menú no usa las claves (sale de `padre`, `tipo`,
+`activo`, `orden` y `login_permiso`); sirven para pedir permisos por nombre.
+
 - **Menú (activo 1):** `HOME` (padre "Clientes", D3), `AGENDA`, `AJUSTES`, `BALANCE_GENERAL`, `ESTADISTICAS`, `FACTURAS`, `FINANZAS`, `FORMATOS`, `INGRESOS`, `LISTA_CLIENTES`, `LISTA_COTIZACIONES`, `LOG_CALENDARIO`, `PERSONALIZADO`, `PRODUCTOS`, `PROVEEDORES`, `REGISTRAR_PAGO`, `SMS_ENVIADOS`, `TIPOS_DE_PRODUCTOS`, `TRANSACCIONES`.
 - **Especiales (activo 2):** `AJUSTES_ALMACEN`, `APROBAR_DOCUMENTOS`, `CALENDARIO_EDITAR_ELIMINAR_ESPECIAL`, `CLOUD`, `CONFIG_FACTURACION`, `CREAR_Y_ELIMINAR_FACTURAS`, `CREATE_BACKUP`, `DATOS_CLIENTES_PRIVADOS`, `DOCUMENTOS_VIEW_ESPECIAL`, `EDITOR_PLANTILLAS`, `EMAIL_SMS_CLIENTE`, `GENERAL`, `GESTION_PERSONAL`, `GOOGLE`, `INGRESOS_EGRESOS_ELIMINAR_ESPECIAL`, `INGRESOS_EGRESOS_VIEW_ESPECIAL`, `LOG`, `PASARELAS_PAGO`, `SMS`, `SUCURSAL`, `SYSTEM`.
 - **Widgets (activo 3):** `WIDGET FACTURAS NO PAGADAS`, `WIDGET RESUMEN DE FACTURACION`, `WIDGET RESUMEN DEL SISTEMA`, `WIDGET TRANSACCIONES`, `WIDGET ULTIMOS PAGOS`.
 
 `HOME` queda activo en la base: Clientes se adapta en su lugar y es el menú de clientes del sistema
-(`RetirarMenusTelecom` ya no lo apaga). El menú final se revisa en F2-0b.
+(`RetirarMenusTelecom` ya no lo apaga).
+
+**Claves que el código usa y no existen en `permiso`** (defectos previos; acceso negado a todos): ver
+"Pendientes de permisos" en `HISTORIAL_LIMPIEZA.md`.
 
 ### [ISP]
 
@@ -98,11 +121,11 @@ La tabla `z` que aparecía como "sin clasificar" no existe: era `zonas` cortado 
 - **Entidades y DTO:** `Cliente`, `Usuario`, `ClienteListado`, `UsuarioListado`, `UsuarioSesion`.
 - **Filtros y helpers:** `SesionFilter`, `SucursalFilter` (tipos `cliente`, `factura`, `cotizacion`; un módulo agrega los suyos), `sistema_helper`.
 - **Vistas:** `ajustes`, `almacen`, `basedatos`, `calendario`, `clientes` (12 archivos tras a4), `cotizaciones`, `dashboard`, `errors`, `facturacion`, `finanzas`, `formatos`, `historial_personal`, `page-components`, `reportes`, `seguridad`, `servicios`, `sistema`, `sms`, `system`.
-- **Migraciones (6):** `AmpliarPasswordLogin`, `PlantillasCotizacion`, `ClavePermiso`, `RetirarMenusTelecom`, `LimpiezaTelecomTablas`, `LimpiezaTelecomA5` (tablas, ajustes, plantillas, tipos y permisos ISP).
+- **Migraciones (7):** `AmpliarPasswordLogin`, `PlantillasCotizacion`, `ClavePermiso`, `RetirarMenusTelecom`, `LimpiezaTelecomTablas`, `LimpiezaTelecomA5` (tablas, ajustes, plantillas, tipos y permisos ISP), `PermisosV2Base` (módulos de primer nivel, F2-0b).
 
 ### Pruebas
 
-`tests/smoke/` (arnés R9, fuera de la suite por defecto): `SmokeBaseTest`, `SmokeA1Test`, `SmokeA2Test`, `SmokeA3Test`, `SmokeA3FixGroupbyTest`, `SmokeA4Test`, `SmokeA5Test`, `SmokeReparacionAjaxTest`, `SmokeBaseLimpiaTest` (42 pruebas). Compara las 19 tablas del núcleo; limpia también `notas` de clientes `smoke_` y `pasarelaotros` `smoke_`. Imprime la base de destino antes de tocar nada (N138) y tiene puntos de extensión para módulos (`extra.sh`, `extra_limpieza.php`; D6). Detalle en `HISTORIAL_LIMPIEZA.md` y `OPERACIONES.md`.
+`tests/smoke/` (arnés R9, fuera de la suite por defecto): `SmokeBaseTest`, `SmokeA1Test`, `SmokeA2Test`, `SmokeA3Test`, `SmokeA3FixGroupbyTest`, `SmokeA4Test`, `SmokeA5Test`, `SmokeReparacionAjaxTest`, `SmokeBaseLimpiaTest`, `SmokePermisosV2BaseTest` (44 pruebas). Compara las 19 tablas del núcleo; limpia también `notas` de clientes `smoke_` y `pasarelaotros` `smoke_`. Imprime la base de destino antes de tocar nada (N138) y tiene puntos de extensión para módulos (`extra.sh`, `extra_limpieza.php`; D6). Detalle en `HISTORIAL_LIMPIEZA.md` y `OPERACIONES.md`.
 
 ### Rutas heredadas del panel original
 

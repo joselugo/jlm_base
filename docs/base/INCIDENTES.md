@@ -58,3 +58,13 @@ Se detectó al comparar la huella de las 58 tablas de `jlm_base` tras el smoke d
 inician sesión por el formulario; la fila es anterior a las corridas del paso 3, y las comparaciones del arnés
 (antes y después de cada corrida) dieron "ok" en las 25 tablas, `loglogin` incluida. Pendiente fuera de la
 fase: confirmar quién entró; si no fue alguien del equipo, revisar procesos automatizados o accesos.
+
+## 2026-11-26 · Segundo inicio de sesión real en `jlm_base` (no causado por el smoke)
+
+2026-11-26 12:55:17: segundo inicio de sesión real del admin (id 18) en jlm_base, desde ::1 (localhost),
+"Acceso exitoso". No causado por el smoke. Investigar origen (¿usuario? ¿proceso automatizado? ¿acceso no
+autorizado?).
+
+Se detectó al abrir F2-0b (2026-12-03): `loglogin` pasó de 12 a 13 filas (id 14) desde el cierre de la fase
+`crear-base`. Con el del 2026-11-24 son dos inicios de sesión reales del admin 18 durante el trabajo; no
+bloquean F2-0b, pero el patrón merece revisarse.

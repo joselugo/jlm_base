@@ -219,6 +219,26 @@ No se creó controlador `Ajax`: ninguna llamada viva lo necesitaba (las vivas ya
 - **Migas (10, no 8):** 9 en Ajustes y 1 en Clientes, ahora `base_url()` (Inicio) y `#ajustes` (Ajustes); la miga activa de Google decía "Cloud". Texto de ayuda de fondos de login → `public/images/login-bg`. Se queda `Editor_plantillas.php:136` (`'../admin/images/logofactura.png'`): es la clave que la vista previa busca en plantillas heredadas, no un enlace.
 - **Verificación:** `grep "ajax/"` y `grep "/admin"` en `app/Views` y `mikrowisp.js` → solo el comentario de `ajustes/index.php:6`.
 
+### [BASE] Hecho en F2-0b (`c2e48e7`) · Permisos v2 de la base
+
+Migración `PermisosV2Base`. Claves para los padres que no tenían (`CALENDARIO` 7, `COTIZACIONES` 27, `SERVICIOS`
+118, `ALMACEN` 5, `SMS_MODULO` 10; `SMS` ya era de Ajustes > Sms, 149); padre nuevo `REPORTES` con
+`BALANCE_GENERAL` (74, antes en Finanzas); orden del menú con saltos de 10 (10…100); acceso a `REPORTES` heredado
+de `BALANCE_GENERAL`; descripciones heredadas corregidas (2, 5, 27, 71). `down()` probado con up → rollback → up:
+el rollback vuelve exacto; tras corregir `down()` para devolver el `AUTO_INCREMENT` a `MAX(id)+1`, cada up da lo
+mismo. Estructura completa en `BASE_LIMPIA.md`. `SmokePermisosV2BaseTest` (2 pruebas).
+
+### Pendientes de permisos (detectados en F2-0b)
+
+Claves que el código usa y no existen en `permiso` (una clave inexistente devuelve 0: acceso negado a todos):
+
+| Clave | Dónde | Efecto hoy | Fase |
+|---|---|---|---|
+| `LISTA_RAZON_SOCIAL` | `Facturacion::lista_razon_social` (2; ninguna pantalla enlaza ahí) y `Calendario::get_clientes_search` (también acepta `AGENDA`) | Pantalla con acceso negado | F6: revisar si la pantalla se va a usar |
+| `DASHBOARD` | `Dashboard::home` | Ruta muerta (Inicio es `Index::home`) | Limpieza posterior: borrar la ruta |
+| `INGRESOS_TIPO_GASTO_VIEW` | `Facturacion` (Ingresos) | Siempre muestra la lista de tipos de gasto restringida | F6: decidir |
+| `MI_CLAVE` | Docblock de `Class_seguridad::clave_permiso` (ejemplo) | Ninguno | No aplica |
+
 ### Pendientes que deja F2-0a-reparacion-ajax
 
 - **System (sin fase asignada):** sigue visible el panel "Purgar log de conexión de clientes (online/offline)", que es ISP (usa `system/purge`, no `ajax/`). Quitarlo, con su rama en `System::purge`, al adaptar System. También queda un `</script>` duplicado al final de `ajustes/cloud/cloud.php` (previo, inofensivo).
@@ -247,7 +267,7 @@ No se creó controlador `Ajax`: ninguna llamada viva lo necesitaba (las vivas ya
 
 ### Smoke test (`tests/smoke/`)
 
-Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (en `base`, 19 tablas del núcleo; limpieza por `descripcion LIKE 'smoke\_%'`). Desde a4 limpia también `notas` de clientes `smoke_` (trait y `run.sh`; `save_nota` escribe ahí); `notas` no está entre las tablas comparadas, así que `SmokeA4Test` restaura su `AUTO_INCREMENT`. Pruebas en `base`: `SmokeBaseTest` (7), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2), `SmokeA4Test` (4), `SmokeA5Test` (3), `SmokeReparacionAjaxTest` (9), `SmokeBaseLimpiaTest` (2): 42.
+Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (en `base`, 19 tablas del núcleo; limpieza por `descripcion LIKE 'smoke\_%'`). Desde a4 limpia también `notas` de clientes `smoke_` (trait y `run.sh`; `save_nota` escribe ahí); `notas` no está entre las tablas comparadas, así que `SmokeA4Test` restaura su `AUTO_INCREMENT`. Pruebas en `base`: `SmokeBaseTest` (7), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2), `SmokeA4Test` (4), `SmokeA5Test` (3), `SmokeReparacionAjaxTest` (9), `SmokeBaseLimpiaTest` (2), `SmokePermisosV2BaseTest` (2, desde F2-0b): 44.
 
 Desde la fase `crear-base`:
 - **Puntos de extensión (D6):** una rama que agrega módulos no edita el arnés: crea `tests/smoke/extra.sh` (`EXTRA_TABLAS` y `limpieza_extra()`), `tests/smoke/extra_limpieza.php` (DELETE por prefijo `smoke_` que usa `SmokeTrait::limpiezaExtra()`) y sus propias pruebas. La base no tiene esos archivos.
