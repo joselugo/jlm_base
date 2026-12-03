@@ -72,3 +72,8 @@ Lo que el worktree no trae porque no está en git y el smoke necesita:
   (los `.sql` están en `.gitignore`). Comprobar que termina en `-- Dump completed`.
 - Restaurar: `DROP DATABASE` + `CREATE DATABASE … CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci` +
   importar; verificar filas, `CHECKSUM` y `AUTO_INCREMENT` de todas las tablas contra una copia conocida.
+
+## Cierre de un worktree temporal
+
+Worktree temporal: se borra al cerrar la fase crear-base. Verificar que no queden archivos en
+scratchpad/ (la carpeta temporal donde se creó): ni el worktree, ni su `.env` temporal, ni su copia de `vendor/`.

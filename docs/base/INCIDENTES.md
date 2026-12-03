@@ -46,3 +46,15 @@ corrieron contra `jlm_base`, como se reportó.
 - N138: `run.sh` imprime la base de destino y sus migraciones antes de tocar nada; `SmokeTrait` falla sin
   escribir si la app o las pruebas apuntan a otra base (`SMOKE_DB_ESPERADA`).
 - Una verificación que devuelve vacío es una señal para detenerse, no para seguir.
+
+## 2026-11-24 · Inicio de sesión real en `jlm_base` durante la fase (no causado por el smoke)
+
+2026-11-24 20:49:36: inicio de sesión real del admin (id 18) desde ::1 (localhost) en jlm_base,
+no causado por el smoke. No se pudo determinar el origen (¿usuario? ¿proceso automatizado?).
+Las 57 tablas restantes intactas. No bloquea la fase.
+
+Se detectó al comparar la huella de las 58 tablas de `jlm_base` tras el smoke de `social-events` (paso 3):
+`loglogin` tenía una fila más (11 → 12; `AUTO_INCREMENT` 13 → 14). Las pruebas corren como `smoke_admin` y no
+inician sesión por el formulario; la fila es anterior a las corridas del paso 3, y las comparaciones del arnés
+(antes y después de cada corrida) dieron "ok" en las 25 tablas, `loglogin` incluida. Pendiente fuera de la
+fase: confirmar quién entró; si no fue alguien del equipo, revisar procesos automatizados o accesos.
