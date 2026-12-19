@@ -15,12 +15,12 @@ Operaciones sobre bases de datos: `OPERACIONES.md`. Incidentes: `INCIDENTES.md`.
 
 ## Tablas
 
-### [BASE] (46 tablas en `jlm_base_limpia`)
+### [BASE] (45 tablas en `jlm_base_limpia`)
 
 | Grupo | Tablas |
 |---|---|
 | Seguridad y usuarios | `login`, `permiso`, `login_permiso`, `rol`, `rol_permiso` |
-| Clientes | `usuarios2`, `notas`, `documentos`, `tipodocumento`, `tbldatauserprivate` (campos ISP; se revisa en F2-1) |
+| Clientes | `usuarios2` (con `tipo_persona`, `origen`, `notas` y `creado_en` desde F2-1), `cliente_contactos` (F2-1), `notas`, `documentos`, `tipodocumento` |
 | Cotizaciones | `cotizaciones`, `cotizaciones_items` |
 | Finanzas | `facturas`, `facturaitems`, `operaciones`, `saldos`, `pasarelaotros`, `pasarela` (20 filas vacías; ninguna pantalla la usa desde reparacion-ajax), `gastos`, `gastos_tipo`, `lista_facturas`, `lista_factura_por_mes` (CFDI), `fecha_egresos_pagos` (solo funciones muertas → F3) |
 | Agenda | `calendar`, `calendar_tipos` (vacía: sin tipos; ver Agenda) |
@@ -42,8 +42,10 @@ Eventos) y ningún código de la base la usa. Si un módulo base necesita adjunt
 | Elemento | Uso vivo | Fase |
 |---|---|---|
 | `tmpfactura`, `alquileres` | `Model_servicios::get_productos_otros` (Servicios > Personalizado) | F2-2: quitar el uso y borrar |
-| `usuarios` | `Bdatabase::new_campo`/`delete_campo` (`ALTER TABLE usuarios`, defecto previo) | F2-1: campos personalizados del cliente |
 | `almacen.mac_producto` (columna) | Formulario, listado e importación de Almacén; `Model_finanzas`, `Model_selectores` | Fase de Almacén: quitar los usos y la columna |
+
+`tbldatauserprivate` (datos privados ISP) y `usuarios` (campos personalizados) se borraron en F2-1 (migración
+`LimpiezaClientesBase`, 0 filas).
 
 ### [ISP] (borradas en F2-0a5)
 
@@ -76,8 +78,9 @@ un módulo de negocio inserta sus padres entre los de la base sin tocarlos (Even
 `activo`, `orden` y `login_permiso`); sirven para pedir permisos por nombre.
 
 - **Menú (activo 1):** `HOME` (padre "Clientes", D3), `AGENDA`, `AJUSTES`, `BALANCE_GENERAL`, `ESTADISTICAS`, `FACTURAS`, `FINANZAS`, `FORMATOS`, `INGRESOS`, `LISTA_CLIENTES`, `LISTA_COTIZACIONES`, `LOG_CALENDARIO`, `PERSONALIZADO`, `PRODUCTOS`, `PROVEEDORES`, `REGISTRAR_PAGO`, `SMS_ENVIADOS`, `TIPOS_DE_PRODUCTOS`, `TRANSACCIONES`.
-- **Especiales (activo 2):** `AJUSTES_ALMACEN`, `APROBAR_DOCUMENTOS`, `CALENDARIO_EDITAR_ELIMINAR_ESPECIAL`, `CLOUD`, `CONFIG_FACTURACION`, `CREAR_Y_ELIMINAR_FACTURAS`, `CREATE_BACKUP`, `DATOS_CLIENTES_PRIVADOS`, `DOCUMENTOS_VIEW_ESPECIAL`, `EDITOR_PLANTILLAS`, `EMAIL_SMS_CLIENTE`, `GENERAL`, `GESTION_PERSONAL`, `GOOGLE`, `INGRESOS_EGRESOS_ELIMINAR_ESPECIAL`, `INGRESOS_EGRESOS_VIEW_ESPECIAL`, `LOG`, `PASARELAS_PAGO`, `SMS`, `SUCURSAL`, `SYSTEM`.
+- **Especiales (activo 2):** `AJUSTES_ALMACEN`, `APROBAR_DOCUMENTOS`, `CALENDARIO_EDITAR_ELIMINAR_ESPECIAL`, `CLOUD`, `CONFIG_FACTURACION`, `CREAR_Y_ELIMINAR_FACTURAS`, `CREATE_BACKUP`, `DOCUMENTOS_VIEW_ESPECIAL`, `EDITOR_PLANTILLAS`, `EMAIL_SMS_CLIENTE`, `GENERAL`, `GESTION_PERSONAL`, `GOOGLE`, `INGRESOS_EGRESOS_ELIMINAR_ESPECIAL`, `INGRESOS_EGRESOS_VIEW_ESPECIAL`, `LOG`, `PASARELAS_PAGO`, `SMS`, `SUCURSAL`, `SYSTEM`.
 - **Widgets (activo 3):** `WIDGET FACTURAS NO PAGADAS`, `WIDGET RESUMEN DE FACTURACION`, `WIDGET RESUMEN DEL SISTEMA`, `WIDGET TRANSACCIONES`, `WIDGET ULTIMOS PAGOS`.
+- **Apagados en F2-1 (activo 0, fila conservada):** `DATOS_CLIENTES_PRIVADOS` (116): solo protegía `tbldatauserprivate`.
 
 `HOME` queda activo en la base: Clientes se adapta en su lugar y es el menú de clientes del sistema
 (`RetirarMenusTelecom` ya no lo apaga).
@@ -115,17 +118,30 @@ un módulo de negocio inserta sus padres entre los de la base sin tocarlos (Even
 
 ### [BASE] (todo `app/`)
 
-- **Controladores:** `Ajustes`, `Almacen`, `App_egresos`, `BaseController`, `Bdatabase`, `Calendario`, `Clientes` (limpio en a4), `Cotizaciones`, `Dashboard`, `Editor_plantillas`, `Facturacion`, `Finanzas`, `Formatos`, `Index`, `Oxxo`, `Reportes`, `Seguridad`, `Servicios` (se adapta en F2-2), `Sistema`, `Sms`, `System`.
-- **Modelos:** `ClienteModel`, `UsuarioModel` y los `Model_*` restantes (`ajustes`, `almacen`, `bdatabase`, `calendario`, `clientes`, `configuracion`, `cotizaciones`, `dashboard`, `facturacion`, `finanzas`, `finanzas_facturacion`, `formatos`, `log`, `oxxo`, `parametros_sistema`, `reportes`, `seguridad`, `selectores`, `servicios`, `sistema`, `sms`, `sucursal`).
+- **Controladores:** `Ajustes`, `Almacen`, `App_egresos`, `BaseController`, `Bdatabase`, `Calendario`, `Clientes` (limpio en a4, ficha genérica en F2-1), `Cotizaciones`, `Dashboard`, `Editor_plantillas`, `Facturacion`, `Finanzas`, `Formatos`, `Index`, `Oxxo`, `Reportes`, `Seguridad`, `Servicios` (se adapta en F2-2), `Sistema`, `Sms`, `System`.
+- **Modelos:** `ClienteModel`, `ContactoModel` (F2-1), `UsuarioModel` y los `Model_*` restantes (`ajustes`, `almacen`, `bdatabase`, `calendario`, `clientes`, `configuracion`, `cotizaciones`, `dashboard`, `facturacion`, `finanzas`, `finanzas_facturacion`, `formatos`, `log`, `oxxo`, `parametros_sistema`, `reportes`, `seguridad`, `selectores`, `servicios`, `sistema`, `sms`, `sucursal`).
 - **Librerías:** `Class_seguridad`, `Class_permiso_sucursal`, `Class_permisos`, `FiltroSucursal`, `CamposPlantilla`, `CotizacionPdf`, `Calcular`, `Class_cantidad_en_letras`, `Contrasena`, `Decodificar`, `Ciqrcode`, `AvisosPhp8`, `converter`.
 - **Entidades y DTO:** `Cliente`, `Usuario`, `ClienteListado`, `UsuarioListado`, `UsuarioSesion`.
-- **Filtros y helpers:** `SesionFilter`, `SucursalFilter` (tipos `cliente`, `factura`, `cotizacion`; un módulo agrega los suyos), `sistema_helper`.
-- **Vistas:** `ajustes`, `almacen`, `basedatos`, `calendario`, `clientes` (12 archivos tras a4), `cotizaciones`, `dashboard`, `errors`, `facturacion`, `finanzas`, `formatos`, `historial_personal`, `page-components`, `reportes`, `seguridad`, `servicios`, `sistema`, `sms`, `system`.
-- **Migraciones (7):** `AmpliarPasswordLogin`, `PlantillasCotizacion`, `ClavePermiso`, `RetirarMenusTelecom`, `LimpiezaTelecomTablas`, `LimpiezaTelecomA5` (tablas, ajustes, plantillas, tipos y permisos ISP), `PermisosV2Base` (módulos de primer nivel, F2-0b).
+- **Filtros y helpers:** `SesionFilter`, `SucursalFilter` (tipos `cliente`, `factura`, `cotizacion`, `documento`, `nota`, `contacto`; un módulo agrega los suyos), `sistema_helper`.
+- **Vistas:** `ajustes`, `almacen`, `basedatos`, `calendario`, `clientes` (13 archivos: 12 tras a4 y `taps/contactos.php` de F2-1), `cotizaciones`, `dashboard`, `errors`, `facturacion`, `finanzas`, `formatos`, `historial_personal`, `page-components`, `reportes`, `seguridad`, `servicios`, `sistema`, `sms`, `system`.
+- **Migraciones (9):** `AmpliarPasswordLogin`, `PlantillasCotizacion`, `ClavePermiso`, `RetirarMenusTelecom`, `LimpiezaTelecomTablas`, `LimpiezaTelecomA5` (tablas, ajustes, plantillas, tipos y permisos ISP), `PermisosV2Base` (módulos de primer nivel, F2-0b), `LimpiezaClientesBase` y `ClientesBase` (F2-1).
+
+### Clientes (F2-1)
+
+Ficha genérica, sin datos ISP:
+
+- **Datos:** nombre (obligatorio), código de cliente (opcional, máx. 15), tipo de persona (física o moral), RFC/cédula,
+  dirección, móvil, teléfono fijo, correo, origen (cómo llegó), notas, sucursal y fecha de alta (`creado_en`).
+  Alta y edición validan con `ClienteModel` y devuelven los errores en JSON.
+- **Estados:** `ACTIVO`, `SUSPENDIDO`, `RETIRADO` (sin `SUSPENDIDO SISTEMA`). La lista tiene Retirar y, para
+  retirados, Reactivar; Eliminar pide permiso 3.
+- **Pestañas:** Contactos (`cliente_contactos`: varios por cliente, uno principal) y Documentos (descarga por id,
+  dentro de su carpeta y con validación de sucursal).
+- **Base de datos (Ajustes):** lista de tablas, tamaño y respaldo. Sin vaciar tablas ni campos personalizados.
 
 ### Pruebas
 
-`tests/smoke/` (arnés R9, fuera de la suite por defecto): `SmokeBaseTest`, `SmokeA1Test`, `SmokeA2Test`, `SmokeA3Test`, `SmokeA3FixGroupbyTest`, `SmokeA4Test`, `SmokeA5Test`, `SmokeReparacionAjaxTest`, `SmokeBaseLimpiaTest`, `SmokePermisosV2BaseTest` (44 pruebas). Compara las 19 tablas del núcleo; limpia también `notas` de clientes `smoke_` y `pasarelaotros` `smoke_`. Imprime la base de destino antes de tocar nada (N138) y tiene puntos de extensión para módulos (`extra.sh`, `extra_limpieza.php`; D6). Detalle en `HISTORIAL_LIMPIEZA.md` y `OPERACIONES.md`.
+`tests/smoke/` (arnés R9, fuera de la suite por defecto): `SmokeBaseTest`, `SmokeA1Test`, `SmokeA2Test`, `SmokeA3Test`, `SmokeA3FixGroupbyTest`, `SmokeA4Test`, `SmokeA5Test`, `SmokeReparacionAjaxTest`, `SmokeBaseLimpiaTest`, `SmokePermisosV2BaseTest`, `SmokeClientesLimpiezaTest`, `SmokeClientesBaseTest` (52 pruebas). Compara las 20 tablas del núcleo (`cliente_contactos` desde F2-1); limpia también `notas`, `documentos` y `cliente_contactos` de clientes `smoke_` y `pasarelaotros` `smoke_`. Imprime la base de destino antes de tocar nada (N138) y tiene puntos de extensión para módulos (`extra.sh`, `extra_limpieza.php`; D6). Detalle en `HISTORIAL_LIMPIEZA.md` y `OPERACIONES.md`.
 
 ### Rutas heredadas del panel original
 
@@ -133,4 +149,8 @@ No queda ninguna llamada a `ajax/…` (el controlador `Ajax` nunca existió) ni 
 
 ## Pendientes de seguridad
 
+- **Corregidos en F2-1** (heredados del panel original; detalle en `INCIDENTES.md`): descarga de cualquier archivo
+  del servidor por la ficha (`?nombre=../../.env`), la ruta de la pestaña Documentos (comentada en la ficha) con los documentos de todos los clientes,
+  acciones de documentos y notas sin validar la sucursal y "vaciar tablas" (TRUNCATE de cualquier tabla) en Base
+  de datos.
 - Credenciales de PayPal, MercadoPago y Culqi hardcodeadas en `pasarelas_pago.php` desde `427c786`. Borradas del HEAD en F2-0a-reparacion-ajax (`f2ef707`; en `base`, `9567ed0`). **SIGUEN EN EL HISTORIAL DE GIT** (también en el de `base`, que parte de `427c786`). Acción: rotar en PayPal y MercadoPago (Culqi son de prueba). Reescribir historial: operación aparte coordinada.

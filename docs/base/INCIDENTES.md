@@ -68,3 +68,18 @@ autorizado?).
 Se detectó al abrir F2-0b (2026-12-03): `loglogin` pasó de 12 a 13 filas (id 14) desde el cierre de la fase
 `crear-base`. Con el del 2026-11-24 son dos inicios de sesión reales del admin 18 durante el trabajo; no
 bloquean F2-0b, pero el patrón merece revisarse.
+
+## 2026-12-19 · Fallos de seguridad heredados en Clientes y Base de datos (corregidos en F2-1)
+
+No son incidentes de operación: son fallos del panel original que se encontraron al adaptar Clientes en F2-1.
+Vienen de `427c786` y siguen en `main` (la rama del remoto) y en `social-events` hasta el merge de `base`.
+Corregidos en `f61d2d3` y `5ed3423`.
+
+| Fallo | Riesgo | Corrección | Prueba |
+|---|---|---|---|
+| `render_documento_nota` y `render_img_nota` concatenaban `?nombre=` a la ruta | Leer cualquier archivo del servidor (`?nombre=../../.env`: credenciales de la base) | Reciben el id; `realpath` + `basename` dentro de su carpeta y validación de sucursal; si no, 404 | `SmokeClientesBaseTest::testDocumentosYNotas` (documento con nombre `../../.env` → 404) |
+| `get_documentos_cliente` sin filtro de cliente | `documentos_cliente` (la pestaña Documentos, comentada en la ficha pero con la ruta viva) devolvía los documentos de todos los clientes | Filtra por `idcliente` | Misma prueba (solo los del cliente) |
+| Rutas de documentos, notas y contactos sin validar la sucursal | Un operador de otra sucursal veía, editaba o borraba documentos y notas por id | `SucursalFilter`: tipos `documento`, `nota`, `contacto` | Misma prueba (operador de la sucursal 2 sin acceso) |
+| `Bdatabase::emptytable` | Vaciar (TRUNCATE) cualquier tabla desde la pantalla Base de datos | Endpoint y botón borrados | `SmokeClientesLimpiezaTest` (404) |
+
+Pendiente: revisar si otras pantallas heredadas sirven archivos por nombre (mismo patrón) al adaptar sus módulos.

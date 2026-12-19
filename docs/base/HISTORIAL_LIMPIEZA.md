@@ -173,12 +173,43 @@ Detalle en `D_barrido_only_full_group_by.md` (esta carpeta). Se ejecutaron todas
 - **Defectos previos corregidos al limpiar:** `delete_join_facturas_items` (ver incidentes); log después del `return` en baja y retiro; retiro imposible sin servidor ISP; ficha imposible sin fila en `tblavisouser`; `get_log_json` sin escapar; id vacío → `WHERE ... IS NULL`.
 - **PHPStan:** baseline 61 → 46 entradas, 589 → 391 ocurrencias, 0 nuevas.
 
-### F2-1 · Adaptar Clientes (pendientes que deja a4)
+### [BASE] Hecho en F2-1 (`f61d2d3`, `5ed3423`) · Clientes genérico
 
-- `Clientes::dowload_doc` ya estaba roto antes de a4: usa `$this->model_socios` y `$this->permiso_sindicato`, que no existen. La pestaña Documentos de la ficha está comentada desde antes de F2. Arreglar al habilitar documentos.
-- `retirar_cliente` no tiene botón en la lista: la función JS existe pero nada la llama. Engancharla al adaptar la ficha.
-- Ficha: datos privados (`tbldatauserprivate`: Netflix, cámaras, cableado, WISP...) siguen leyéndose y mostrándose. a5 conservó la tabla como [BASE]; en F2-1 se decide qué campos se conservan.
-- `usuarios` (D2, se conservó en a5): `Bdatabase::new_campo`/`delete_campo` hacen `ALTER TABLE usuarios`, aunque la pantalla lista los campos de `usuarios2` (defecto previo). Decidir con los campos personalizados del cliente y, si deja de usarse, borrar la tabla.
+D1: las piezas genéricas del stash "F2-wip Eventos_clientes" (`5a0e789`) pasan al núcleo de Clientes; el stash
+sigue respaldado (`backup/stash-eventos-clientes`) y los eventos del cliente quedan para F3. Las dos migraciones
+se probaron con up → rollback → up en `jlm_base_limpia` (dumps previos `writable/backups/f2_1_base_20261212_173259/`
+y `f2_1_base2_20261219_133027/`): el rollback vuelve exacto (`CHECKSUM` de `permiso`/`login_permiso`, DDL) y el
+segundo up da lo mismo que el primero.
+
+- **`LimpiezaClientesBase` (`f61d2d3`, D4–D6):** borra `tbldatauserprivate` (datos privados ISP: Netflix, cámaras,
+  cableado, WISP…) y `usuarios` (campos personalizados), con 0 filas las dos; `DATOS_CLIENTES_PRIVADOS` (116) pasa a
+  activo 0. La ficha deja de leer esos datos. Base de datos (Ajustes) sin "vaciar tablas" (`emptytable`, TRUNCATE de
+  cualquier tabla) ni `new_campo`/`delete_campo`; la lista de tablas y el tamaño usan la base configurada (antes
+  `'Mikrowisp6'`, que no existe: salían vacíos). Borrados `basedatos/index.php` (huérfana) y funciones sin uso de
+  `Model_bdatabase`, `Model_selectores` y `Model_clientes`. `SmokeClientesLimpiezaTest` (3 pruebas).
+- **`ClientesBase` (`5ed3423`, D2, D3, D7):** `usuarios2` suma `tipo_persona`, `origen`, `notas` y `creado_en` (mismas
+  definiciones que F1-3; se agregan solo si faltan) y nace `cliente_contactos`. Alta y edición con `ClienteModel` y
+  validación (errores en JSON); "Código de cliente" opcional; sin `SUSPENDIDO SISTEMA` (D4); botones Retirar y
+  Reactivar; Eliminar solo con permiso 3. Pestañas Contactos (`ContactoModel`, un principal por cliente) y Documentos.
+  `SmokeClientesBaseTest` (5 pruebas).
+- **Seguridad (detalle en `INCIDENTES.md`):** descarga de cualquier archivo con `?nombre=../../.env` (ahora por id,
+  dentro de la carpeta y con sucursal), la ruta de la pestaña Documentos (comentada) con los de todos los clientes, rutas de documentos,
+  notas y contactos sin validar la sucursal (`SucursalFilter`: tipos `documento`, `nota`, `contacto`).
+- **Resueltos de a4:** `dowload_doc` (roto: `model_socios`, `permiso_sindicato`) y `get_documentos_json` se borraron
+  (sin uso); `retirar_cliente` ya tiene botón; datos privados y `usuarios` fuera.
+- **PHPStan:** baseline 46 → 44 entradas (las de `dowload_doc`), sin errores nuevos.
+
+### Pendientes que deja F2-1
+
+- **social-events (parte 2 de F2-1):** merge de `base`; F1-3 (`AdaptarNucleoEventos`) deja de declarar las 4 columnas
+  de `usuarios2` y F1-4 (`CrearTablasEventos`) deja de crear `eventos_clientes_contactos`; migración nueva que borra
+  `eventos_clientes_contactos` (0 filas) y la recrea en `down()`; fuera de `extra.sh` y `extra_limpieza.php`.
+- **System:** `System.php:158` llama a `purgeemails()` y el modelo define `purgeemail()` (purgar correos da error).
+  Defecto previo; corregir al adaptar System.
+- **Marca:** el respaldo de Base de datos se descarga como `Mikrowisp6_backup_<fecha>.sql.zip` (`Bdatabase.php:77` y
+  el patrón de `:113`). Cambiar en la fase de marca.
+- **`sistema/gestion_personal/database.php`:** otra copia de la pantalla de Base de datos (`bdatabase/view_tables`,
+  `#bdatabase/create_backup`). Revisar si alguna pantalla la carga y borrarla si es huérfana.
 
 ### F2-2 · Servicios
 
@@ -242,7 +273,7 @@ Claves que el código usa y no existen en `permiso` (una clave inexistente devue
 ### Pendientes que deja F2-0a-reparacion-ajax
 
 - **System (sin fase asignada):** sigue visible el panel "Purgar log de conexión de clientes (online/offline)", que es ISP (usa `system/purge`, no `ajax/`). Quitarlo, con su rama en `System::purge`, al adaptar System. También queda un `</script>` duplicado al final de `ajustes/cloud/cloud.php` (previo, inofensivo).
-- **F2-1:** el autocompletado de `lista_razon_social` muestra `item.nodo` (vacío desde a4).
+- **F6 (antes F2-1; no es de la ficha):** el autocompletado de `lista_razon_social` muestra `item.nodo` (vacío desde a4). Va con la decisión sobre `LISTA_RAZON_SOCIAL`.
 - **F6:** envío de facturas por correo (se borró `send_invoice`, que nunca tuvo endpoint) y pasarelas de cobro en línea si Eventos las necesita (diseño propio, no la pestaña borrada).
 - **Editor de plantillas:** guardar una plantilla con tamaño de papel (A4) manda `ancho`/`alto` vacíos aunque estaban en 0 (columnas `int`); no es idempotente. Revisar al tocar Formatos.
 
@@ -267,7 +298,7 @@ Claves que el código usa y no existen en `permiso` (una clave inexistente devue
 
 ### Smoke test (`tests/smoke/`)
 
-Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (en `base`, 19 tablas del núcleo; limpieza por `descripcion LIKE 'smoke\_%'`). Desde a4 limpia también `notas` de clientes `smoke_` (trait y `run.sh`; `save_nota` escribe ahí); `notas` no está entre las tablas comparadas, así que `SmokeA4Test` restaura su `AUTO_INCREMENT`. Pruebas en `base`: `SmokeBaseTest` (7), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2), `SmokeA4Test` (4), `SmokeA5Test` (3), `SmokeReparacionAjaxTest` (9), `SmokeBaseLimpiaTest` (2), `SmokePermisosV2BaseTest` (2, desde F2-0b): 44.
+Arnés de no invasividad (R9): `tests/smoke/run.sh` respalda las tablas del núcleo, compara conteo/`CHECKSUM`/`AUTO_INCREMENT` antes y después, limpia solo registros `smoke_`, restaura `AUTO_INCREMENT` y toda la carpeta `files/pdfs/` (copia exacta antes, restauración después; los PDFs nuevos se borran). Lee la conexión de `.env`; salidas en `writable/smoke/` (ignorado). Excluido de la suite por defecto (`phpunit.xml.dist`). Desde a3 compara también `productos`, `almacen` y `facturaitems`, y desde el fix de groupby `gastos` (en `base`, 19 tablas del núcleo; limpieza por `descripcion LIKE 'smoke\_%'`). Desde a4 limpia también `notas` de clientes `smoke_` (trait y `run.sh`; `save_nota` escribe ahí); `notas` no está entre las tablas comparadas, así que `SmokeA4Test` restaura su `AUTO_INCREMENT`. Pruebas en `base`: `SmokeBaseTest` (7), `SmokeA1Test` (3), `SmokeA2Test` (6), `SmokeA3Test` (6), `SmokeA3FixGroupbyTest` (2), `SmokeA4Test` (4), `SmokeA5Test` (3), `SmokeReparacionAjaxTest` (9), `SmokeBaseLimpiaTest` (2), `SmokePermisosV2BaseTest` (2, desde F2-0b), `SmokeClientesLimpiezaTest` (3) y `SmokeClientesBaseTest` (5, desde F2-1): 52. Desde F2-1 compara 20 tablas (`cliente_contactos`) y limpia también `documentos` y `cliente_contactos` de clientes `smoke_` (trait y `run.sh`); `SmokeClientesBaseTest` restaura el `AUTO_INCREMENT` de `documentos` y `notas` y borra los archivos que crea en `files/`.
 
 Desde la fase `crear-base`:
 - **Puntos de extensión (D6):** una rama que agrega módulos no edita el arnés: crea `tests/smoke/extra.sh` (`EXTRA_TABLAS` y `limpieza_extra()`), `tests/smoke/extra_limpieza.php` (DELETE por prefijo `smoke_` que usa `SmokeTrait::limpiezaExtra()`) y sus propias pruebas. La base no tiene esos archivos.
