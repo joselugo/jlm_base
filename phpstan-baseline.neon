@@ -43,18 +43,6 @@ parameters:
 			path: app/Controllers/Clientes.php
 
 		-
-			message: '#^Access to an undefined property App\\Controllers\\Clientes\:\:\$model_socios\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Controllers/Clientes.php
-
-		-
-			message: '#^Access to an undefined property App\\Controllers\\Clientes\:\:\$permiso_sindicato\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Controllers/Clientes.php
-
-		-
 			message: '#^Access to an undefined property App\\Controllers\\Cotizaciones\:\:\$permiso_nodo\.$#'
 			identifier: property.notFound
 			count: 1

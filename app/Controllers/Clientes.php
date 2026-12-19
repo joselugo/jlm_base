@@ -209,6 +209,12 @@ class Clientes extends BaseController
           $data['email'] = $email = $user_data->correo;
           $data['estatus'] = $status_cliente;
           $data['contrasenia_portal'] = $contrasenia_portal = $user_data->codigo;
+          // F2-1: ficha genérica (tipo de persona, origen, notas, teléfono y fecha de alta).
+          $data['telefono']     = $user_data->telefono ?? '';
+          $data['tipo_persona'] = $user_data->tipo_persona ?? 'FISICA';
+          $data['origen']       = $user_data->origen ?? '';
+          $data['notas']        = $user_data->notas ?? '';
+          $data['creado_en']    = $user_data->creado_en ?? null;
           // F2-1: se quitaron los datos privados ISP (tbldatauserprivate: Netflix, cámaras, Wisp...); la vista
           // ya no los mostraba y la tabla se borra en LimpiezaClientesBase.
           // F2-0a4: avatar de iniciales con color determinista; se quitaron las fechas de facturación,
@@ -229,80 +235,6 @@ class Clientes extends BaseController
     } else $this->seguridad->login_back();
   }
 
-
-  public function get_documentos_json()
-  {
-
-    if (isset($_SESSION['id_usuario8291'])) {
-      $tipoacceso = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso('LISTA_CLIENTES'));
-      $permiso_aprobar_doc = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso('APROBAR_DOCUMENTOS'));
-      if ($tipoacceso > 0) {
-
-        $id_cliente = $this->request->getGet('id');
-        //  $permiso_sindicato=$this->permiso_sindicato->get_permiso_socios($_SESSION['sindicatos']);
-        $tipodocumentos = $this->model_clientes->get_tipodocumento($id_cliente);
-
-
-        $array_cliente = array();
-        $estado = "";
-        if ($tipodocumentos) {
-          foreach ($tipodocumentos as $items) {
-            $adjunto = "";
-            $fechaalta = "";
-            $status = "";
-            $tool = "";
-            $documentos = $this->model_clientes->get_documentos_by_cliente($id_cliente, $items->id, null);
-
-            foreach ($documentos as $items1) {
-              $adjunto = '<a target="_blank" href="clientes/dowload_doc?id=' . $items1->id . '&amp;token=' . $_SESSION['token8291'] . '">' . $items1->adjunto . '</a>';
-              $fechaalta = date('d/m/Y - h:i a', strtotime($items1->fechaalta));
-
-
-              if ($items1->estado == "APROBADO") {
-                $status = "<span class='badge badge-success'>" . $items1->estado . "</span>";
-              } else if ($items1->estado == "NO VALIDADO") {
-                $status = "<span class='badge badge-warning'>" . $items1->estado . "</span>";
-              } else {
-                $status = "<span class='badge badge-danger'>" . $items1->estado . "</span>";
-              }
-
-              if ($tipoacceso == 1) {
-                $tool = '';
-              }
-              if ($tipoacceso == 2) {
-                $tool = '<td class=" tool-documentos text-center"></td';
-              }
-              if ($tipoacceso == 2 && $permiso_aprobar_doc > 0) {
-                $tool = '<td class=" tool-documentos text-center">
-                  <button onclick="aprobar_doc(\'' . $items1->id . '\',\'' . $_SESSION['token8291'] . '\',\'' . $items->nombre . '\',\'' . $items1->idcliente . '\')" data-toggle="tooltip" title="Aprobar" class="btn btn-default btn-icon btn-sm"><i class="fa fa-check"></i></button></td';
-              }
-              if ($tipoacceso == 3) {
-                $tool = '<td class=" tools-documentos text-center">
-            <a data-toggle="tooltip" title="Eliminar" class="btn btn-default btn-icon btn-sm" onclick="delete_doc(\'' . $items1->id . '\',\'' . $_SESSION['token8291'] . '\',\'' . $items->nombre . '\',\'' . $items1->idcliente . '\')"><i class="far fa-trash-alt" aria-hidden="true"></i></a></td>';
-              }
-              if ($tipoacceso == 3 && $permiso_aprobar_doc > 0) {
-                $tool = '<td class=" tools-documentos text-center">
-            <a data-toggle="tooltip" title="Eliminar" class="btn btn-default btn-icon btn-sm" onclick="delete_doc(\'' . $items1->id . '\',\'' . $_SESSION['token8291'] . '\',\'' . $items->nombre . '\',\'' . $items1->idcliente . '\')"><i class="far fa-trash-alt" aria-hidden="true"></i></a>
-            <button onclick="aprobar_doc(\'' . $items1->id . '\',\'' . $_SESSION['token8291'] . '\',\'' . $items->nombre . '\',\'' . $items1->idcliente . '\')" data-toggle="tooltip" title="Aprobar" class="btn btn-default btn-icon btn-sm"><i class="fa fa-check"></i></button></td>';
-              }
-            }
-
-            $array_item = array(
-              "id" => $items->id,
-              "tipo" => '<strong style="color:black">' . strtoupper($items->nombre) . '</strong>',
-              "adjunto" => $adjunto,
-              "estado" => $status,
-              "fechaalta" => $fechaalta,
-              "tool" => $tool,
-              "tipoacceso" => $tipoacceso
-            );
-            array_push($array_cliente, $array_item);
-          }
-        }
-        echo '{"data":' . json_encode($array_cliente) . '}';
-      } else echo acceso_denegado();
-    } else $this->seguridad->login_back();
-  }
 
 
   public function log_cliente()
@@ -360,61 +292,11 @@ class Clientes extends BaseController
       if ($tipoacceso > 0) {
         $data['tipodocumentos'] = $this->model_selectores->get_all_tipo_documentos();
         $data['notas'] = $this->model_clientes->get_notas_cliente($id);
-        $data['documentos'] = $this->model_clientes->get_documentos_cliente($id);
+        $data['documentos'] = $this->model_clientes->get_documentos_cliente((int) $id);
         $data['id'] = $this->request->getGet('id');
         $data['token'] = $_SESSION['token8291'];
         $data['tipoacceso'] = $tipoacceso;
         echo view('clientes/lista_clientes/taps/documentos', $data);
-      } else echo acceso_denegado();
-    } else $this->seguridad->login_back();
-  }
-
-  public function dowload_doc()
-  {
-
-    if (isset($_SESSION['id_usuario8291']) && $this->request->getGet('token') == $_SESSION['token8291']) {
-      $seguridad = new Class_seguridad();
-      $tipoacceso = $seguridad->verificar_permiso($_SESSION['id_usuario8291'], $seguridad->clave_permiso('DOCUMENTOS_VIEW_ESPECIAL'));
-      if ($tipoacceso > 0) {
-        $arrayName = array();
-        $id_doc = $this->request->getGet('id');
-        $permiso_sindicato = $this->permiso_sindicato->get_permiso_socios($_SESSION['sindicatos']);
-        $row_doc = $this->model_socios->get_documentos_by_id($id_doc, $permiso_sindicato);
-        if ($row_doc) {
-          $file = $row_doc->adjunto;
-          $data = $row_doc->data;
-          $path = "./writable/tmp/" . $file;
-
-          $status = file_put_contents($path, base64_decode($data));
-          if ($status) {
-            if (is_dir("./writable/tmp/")) {
-
-              if (file_exists("./writable/tmp/" . $file)) {
-
-                $tmp = explode('.', $file);
-                $file_ext = end($tmp);
-                $type = "";
-                header("Content-Length: " . filesize($path));
-                if ($file_ext == "jpg" || $file_ext == "jpeg" || $file_ext == "png" || $file_ext == "gif") {
-                  $type = 'image/' . $file_ext;
-                } else {
-                  $type = 'application/' . $file_ext;
-                }
-                header("Content-type: " . $type);
-                header("Content-disposition: inline; filename=" . basename($path));
-                header('Expires: 0');
-                header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
-                ob_clean();
-                flush();
-                readfile($path);
-              }
-            }
-          } else {
-            echo "Upload failed";
-          }
-        } else {
-          echo "No tienes permisos para visualizar este archivo";
-        }
       } else echo acceso_denegado();
     } else $this->seguridad->login_back();
   }
@@ -439,37 +321,55 @@ class Clientes extends BaseController
   public function guardar_nuevo_cliente()
   {
     if ($this->seguridad->Acceso('LISTA_CLIENTES', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-
-      $usuarios_sucursal = $this->request->getPost("usuarios[sucursal]");
-      $usuarios_codigo = $this->request->getPost("usuarios[codigo]");
-      $usuarios_cedula = $this->request->getPost("usuarios[cedula]");
-      $usuarios_nombre = $this->request->getPost("usuarios[nombre]");
-      $usuarios_direccion_principal = $this->request->getPost("usuarios[direccion_principal]");
-      $usuarios_movil = $this->request->getPost("usuarios[movil]");
-      $usuarios_correo = $this->request->getPost("usuarios[correo]");
-
-      $data_usuario = [
-        'nombre' => $usuarios_nombre,
-        'estado' => 'ACTIVO',
-        'correo' => $usuarios_correo,
-        'movil' => $usuarios_movil,
-        'cedula' => $usuarios_cedula,
-        'codigo' => $usuarios_codigo,
-        'direccion_principal' => $usuarios_direccion_principal,
-        'sucursal' => $usuarios_sucursal,
+      // F2-1: con ClienteModel y su validación; campos nuevos teléfono, tipo de persona, origen y notas; fecha de alta.
+      $post  = (array) $this->request->getPost('usuarios');
+      $datos = $this->datosCliente($post) + [
+        'estado'    => Cliente::ACTIVO,
+        'sucursal'  => (int) ($post['sucursal'] ?? 0),
+        'creado_en' => date('Y-m-d H:i:s'),
+        'pasarela'  => '',
       ];
-      $id_new_cliente = $this->model_clientes->new_usuario($data_usuario);
-      if (!$id_new_cliente) {
-        $data_ajax['estado'] = 2;
-        return json_encode($data_ajax);
+      if (! \App\Libraries\FiltroSucursal::permite($datos['sucursal'])) {
+        return json_encode(['estado' => 2, 'errores' => ['Sucursal no válida.']]);
+      }
+      $modelo = new ClienteModel();
+      $id_new_cliente = $modelo->insert($datos);
+      if (! $id_new_cliente) {
+        return json_encode(['estado' => 2, 'errores' => array_values($modelo->errors())]);
       }
       // F2-0a4 (D4): ya no se crea la fila de tblavisouser (configuración de facturación y avisos ISP,
       // y el avatar). El formulario ya no tiene ese paso.
-      $txt_log = "Nuevo cliente registrado ($usuarios_nombre) - Cliente ID: $id_new_cliente";
+      $txt_log = "Nuevo cliente registrado (" . $datos['nombre'] . ") - Cliente ID: $id_new_cliente";
       $this->model_log->insert_log($id_new_cliente, "clientes", $txt_log, $_SESSION['id_usuario8291']);
-      $data_ajax['estado'] = 1;
-      return json_encode($data_ajax);
+      return json_encode(['estado' => 1]);
     }
+  }
+
+  /**
+   * Campos editables del cliente desde el formulario (alta: usuarios[...], edición: cliente[...]).
+   * F2-1: telefono, tipo_persona, origen y notas son nuevos; codigo es el código o referencia del cliente (D3).
+   *
+   * @param array<string, mixed> $post
+   *
+   * @return array<string, string>
+   */
+  private function datosCliente(array $post): array
+  {
+    $texto = static fn (string $campo): string => trim((string) ($post[$campo] ?? ''));
+    $tipo  = strtoupper($texto('tipo_persona'));
+
+    return [
+      'nombre'              => $texto('nombre'),
+      'correo'              => $texto('correo'),
+      'telefono'            => $texto('telefono'),
+      'movil'               => $texto('movil'),
+      'cedula'              => $texto('cedula'),
+      'codigo'              => $texto('codigo'),
+      'direccion_principal' => $texto('direccion_principal'),
+      'tipo_persona'        => $tipo === '' ? 'FISICA' : $tipo,
+      'origen'              => $texto('origen'),
+      'notas'               => $texto('notas'),
+    ];
   }
 
   public function delete_cliente()
@@ -527,27 +427,106 @@ class Clientes extends BaseController
   public function save_edit_cliente()
   {
     if ($this->seguridad->Acceso('LISTA_CLIENTES', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
-      $idcliente = $this->request->getGet('idcliente');
-      $cliente_nombre = $this->request->getPost('cliente[nombre]');
-      $data_cliente = [
-        'nombre' => $cliente_nombre,
-        'correo' => $this->request->getPost('cliente[correo]'),
-        'movil' => $this->request->getPost('cliente[movil]'),
-        'cedula' => $this->request->getPost('cliente[cedula]'),
-        'codigo' => $this->request->getPost('cliente[codigo]'),
-        'direccion_principal' => $this->request->getPost('cliente[direccion_principal]'),
-      ];
-      // F2-1: se quitaron los datos privados ISP (tbldatauserprivate y el permiso DATOS_CLIENTES_PRIVADOS); su
-      // guardado ya estaba comentado y forzaba la respuesta de éxito. update_cliente devuelve las filas
-      // afectadas: guardar sin cambios (0) también es éxito, como antes.
-      $result_save_cliente = $this->model_clientes->update_cliente($idcliente, $data_cliente);
-      if ($result_save_cliente >= 0) {
-        $txt_log = "Datos editados del cliente";
-        $this->model_log->insert_log($idcliente, "cliente", $txt_log, $_SESSION['id_usuario8291']);
-        echo $cliente_nombre;
-      } else {
-        echo 2;
+      // F2-1: con ClienteModel y su validación (antes ninguna) y los campos nuevos. Si la validación falla
+      // responde JSON {estado: 2, errores: [...]}; si guarda, el nombre (igual que antes). Se quitaron los datos
+      // privados ISP (tbldatauserprivate y el permiso DATOS_CLIENTES_PRIVADOS).
+      $idcliente = (int) $this->request->getGet('idcliente');
+      $datos     = $this->datosCliente((array) $this->request->getPost('cliente'));
+      $modelo    = new ClienteModel();
+      if ($idcliente <= 0 || $modelo->find($idcliente) === null) {
+        return json_encode(['estado' => 2, 'errores' => ['Cliente no encontrado.']]);
       }
+      if (! $modelo->update($idcliente, $datos)) {
+        return json_encode(['estado' => 2, 'errores' => array_values($modelo->errors())]);
+      }
+      $this->model_log->insert_log($idcliente, "cliente", "Datos editados del cliente", $_SESSION['id_usuario8291']);
+      echo $datos['nombre'];
+    }
+  }
+
+  /** F2-1 (B6): reactivar un cliente retirado (estado ACTIVO). */
+  public function reactivar_cliente()
+  {
+    if ($this->seguridad->Acceso('LISTA_CLIENTES', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
+      $idcliente = (int) $this->request->getPost('idcliente');
+      $cliente   = $idcliente > 0 ? (new ClienteModel())->find($idcliente) : null;
+      if ($cliente === null || $cliente->estado !== Cliente::RETIRADO) {
+        return json_encode(['estado' => 2, 'mesaje' => '']);
+      }
+      if ($this->model_clientes->update_cliente($idcliente, ['estado' => Cliente::ACTIVO]) > 0) {
+        $this->model_log->insert_log($idcliente, "clientes", "Cliente reactivado (" . $cliente->nombre . ") ID : $idcliente", $_SESSION['id_usuario8291']);
+        return json_encode(['estado' => 1]);
+      }
+      return json_encode(['estado' => 2, 'mesaje' => '']);
+    }
+  }
+
+  /** F2-1 (B2): pestaña Contactos de la ficha. */
+  public function contactos_cliente()
+  {
+    if ($tipoacceso = $this->seguridad->Acceso('LISTA_CLIENTES', 'LECTURA', $_SESSION['id_usuario8291'])) {
+      return view('clientes/lista_clientes/taps/contactos', [
+        'id' => (int) $this->request->getGet('id'), 'tipoacceso' => $tipoacceso,
+      ]);
+    }
+  }
+
+  /** F2-1 (B2): contactos del cliente en JSON (DataTable de la pestaña). */
+  public function get_contactos_json()
+  {
+    if ($this->seguridad->Acceso('LISTA_CLIENTES', 'LECTURA', $_SESSION['id_usuario8291'])) {
+      $filas = array_map(static fn (array $c) => [
+        'id' => (int) $c['id'], 'nombre' => esc($c['nombre']), 'rol' => esc($c['rol']), 'telefono' => esc($c['telefono']),
+        'correo' => esc($c['correo']), 'principal' => (int) $c['principal'],
+      ], (new \App\Models\ContactoModel())->deCliente((int) $this->request->getGet('id')));
+      return $this->response->setJSON(['data' => $filas]);
+    }
+  }
+
+  /** F2-1 (B2): alta (id_contacto = 0) o edición de un contacto. */
+  public function guardar_contacto()
+  {
+    if ($this->seguridad->Acceso('LISTA_CLIENTES', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
+      $idcliente = (int) $this->request->getPost('id_cliente');
+      if ($idcliente <= 0 || (new ClienteModel())->find($idcliente) === null) {
+        return $this->response->setJSON(['estado' => 2, 'errores' => ['Cliente no encontrado.']]);
+      }
+      $modelo = new \App\Models\ContactoModel();
+      $id     = $modelo->guardar($idcliente, (int) $this->request->getPost('id_contacto'), [
+        'nombre'    => trim((string) $this->request->getPost('nombre')),
+        'rol'       => trim((string) $this->request->getPost('rol')),
+        'telefono'  => trim((string) $this->request->getPost('telefono')),
+        'correo'    => trim((string) $this->request->getPost('correo')),
+        'principal' => $this->request->getPost('principal'),
+      ]);
+      if ($id === false) {
+        return $this->response->setJSON(['estado' => 2, 'errores' => array_values($modelo->errors()) ?: ['No se pudo guardar el contacto.']]);
+      }
+      $this->model_log->insert_log($idcliente, "clientes", "Contacto guardado ID: $id", $_SESSION['id_usuario8291']);
+      return $this->response->setJSON(['estado' => 1, 'id' => $id]);
+    }
+  }
+
+  /** F2-1 (B2): borrar un contacto del cliente. */
+  public function delete_contacto()
+  {
+    if ($this->seguridad->Acceso('LISTA_CLIENTES', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
+      $idcliente = (int) $this->request->getPost('id_cliente');
+      $id        = (int) $this->request->getPost('id_contacto');
+      if (! (new \App\Models\ContactoModel())->borrar($idcliente, $id)) {
+        return $this->response->setJSON(['estado' => 2]);
+      }
+      $this->model_log->insert_log($idcliente, "clientes", "Contacto eliminado ID: $id", $_SESSION['id_usuario8291']);
+      return $this->response->setJSON(['estado' => 1]);
+    }
+  }
+
+  /** F2-1 (B2): marcar el contacto principal del cliente. */
+  public function principal_contacto()
+  {
+    if ($this->seguridad->Acceso('LISTA_CLIENTES', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
+      $ok = (new \App\Models\ContactoModel())->marcarPrincipal((int) $this->request->getPost('id_cliente'), (int) $this->request->getPost('id_contacto'));
+      return $this->response->setJSON(['estado' => $ok ? 1 : 2]);
     }
   }
 
@@ -704,21 +683,6 @@ class Clientes extends BaseController
       return view('clientes/lista_clientes/taps/utils/modal_new_nota', $data);
     }
   }
-  public function render_img_nota()
-  {
-    $permiso = $this->seguridad->Acceso('DOCUMENTOS_VIEW_ESPECIAL', 'LECTURA', $_SESSION['id_usuario8291']);
-    if ($permiso) {
-      $nombre = $this->request->getGet('nombre');
-      $image_path = './files/notas_cliente/' . $nombre;
-      if (file_exists($image_path)) {
-        $archivo = file_get_contents($image_path);
-        $this->response->setContentType(mime_content_type($image_path));
-        return $archivo;
-      } else {
-        echo "No se encontro el archivo solicitado.";
-      }
-    }
-  }
 
   public function modal_new_documento()
   {
@@ -800,20 +764,39 @@ class Clientes extends BaseController
       }
     }
   }
+  /**
+   * Archivo de un documento del cliente (pestaña Documentos & notas). F2-1: antes recibía el nombre del archivo
+   * por GET y lo concatenaba a la ruta (con "../" se podía leer cualquier archivo del servidor, .env incluido) y
+   * no revisaba la sucursal. Ahora recibe el id del documento, exige que el cliente sea de una sucursal del
+   * usuario y solo sirve archivos de files/documentos_cliente.
+   */
   public function render_documento_nota()
   {
-    $permiso = $this->seguridad->Acceso('DOCUMENTOS_VIEW_ESPECIAL', 'LECTURA', $_SESSION['id_usuario8291']);
-    if ($permiso) {
-      $nombre = $this->request->getGet('nombre');
-      $image_path = './files/documentos_cliente/' . $nombre;
-      if (file_exists($image_path)) {
-        $archivo = file_get_contents($image_path);
-        $this->response->setContentType(mime_content_type($image_path));
-        return $archivo;
-      } else {
-        echo "No se encontro el archivo solicitado.";
-      }
+    if ($this->seguridad->Acceso('DOCUMENTOS_VIEW_ESPECIAL', 'LECTURA', $_SESSION['id_usuario8291'])) {
+      $documento = $this->model_clientes->get_documento((int) $this->request->getGet('id'));
+      return $this->servirArchivoCliente($documento ? (int) $documento->idcliente : 0, $documento->adjunto ?? '', 'files/documentos_cliente');
     }
+  }
+
+  /** Imagen o adjunto de una nota del cliente. F2-1: igual que render_documento_nota (por id, con sucursal). */
+  public function render_img_nota()
+  {
+    if ($this->seguridad->Acceso('DOCUMENTOS_VIEW_ESPECIAL', 'LECTURA', $_SESSION['id_usuario8291'])) {
+      $nota = $this->model_clientes->get_nota((int) $this->request->getGet('id'));
+      return $this->servirArchivoCliente($nota ? (int) $nota->idcliente : 0, $nota->imagen ?? '', 'files/notas_cliente');
+    }
+  }
+
+  /** Sirve $archivo de $carpeta si el cliente existe y es de una sucursal del usuario; nunca fuera de $carpeta. */
+  private function servirArchivoCliente(int $idcliente, string $archivo, string $carpeta)
+  {
+    $base = realpath(ROOTPATH . $carpeta); // raíz del proyecto (donde se guardan con "./files/..."), igual en pruebas
+    $ruta = $base && $archivo !== '' ? realpath($base . DIRECTORY_SEPARATOR . basename($archivo)) : false;
+    if ($idcliente <= 0 || ! \App\Libraries\FiltroSucursal::permiteCliente($idcliente)
+      || $ruta === false || ! str_starts_with($ruta, $base . DIRECTORY_SEPARATOR) || ! is_file($ruta)) {
+      return $this->response->setStatusCode(404)->setBody('No se encontro el archivo solicitado.');
+    }
+    return $this->response->setContentType(mime_content_type($ruta) ?: 'application/octet-stream')->setBody((string) file_get_contents($ruta));
   }
   public function remove_documento()
   {

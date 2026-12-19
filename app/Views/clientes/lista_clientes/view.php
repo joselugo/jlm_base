@@ -23,7 +23,8 @@
 
             <li class="nav-item"><a href="#nav-tab-1" data-toggle="tab" data-url="" class="nav-link active"><i class="fa fa-info-circle"></i> Resumen</a></li>
             <li class="nav-item"><a href="#nav-tab-8" data-toggle="tab" data-url="clientes/nav_email_sms?id=<?= $id ?>" class="nav-link"><i class="far fa-envelope"></i> Email & SMS</a></li>
-           <!-- <li class="nav-item"><a href="#nav-tab-9" data-toggle="tab" data-url="clientes/documentos_cliente?action=data_log&amp;id=<?= $id ?>" class="nav-link"><i class="fa fa-file-pdf"></i> Documentos & notas</a></li>-->
+            <li class="nav-item"><a href="#nav-tab-10" data-toggle="tab" data-url="clientes/contactos_cliente?id=<?= $id ?>" class="nav-link"><i class="fa fa-address-book"></i> Contactos</a></li>
+            <li class="nav-item"><a href="#nav-tab-9" data-toggle="tab" data-url="clientes/documentos_cliente?id=<?= $id ?>" class="nav-link"><i class="fa fa-file-pdf"></i> Documentos & notas</a></li>
             <li class="nav-item"><a href="#nav-tab-3" data-toggle="tab" data-url="clientes/log_cliente?action=data_log&amp;id=<?= $id ?>" class="nav-link"><i class="fa fa-cogs"></i> Log</a></li>
 
             <style type="text/css">
@@ -71,11 +72,15 @@
               $('#saveresumen').ajaxForm({
                 success: function(data) {
                   $('#gritter-notice-wrapper').remove();
-                  if (data == 2) {
+                  var respuesta = null;
+                  try { respuesta = typeof data === 'string' && data.charAt(0) === '{' ? JSON.parse(data) : null; } catch (e) {}
+                  if (respuesta && respuesta.estado == 2) {
+                    alerta('error', (respuesta.errores || ['No se pudo guardar.']).join('<br>'));
+                    $('.btsavedata').button('reset');
+                  } else if (data == 2) {
                     alerta('warning', "Sin cambios para guardar");
                     $('.btsavedata').button('reset');
-                  }
-                  if (data == 3) {
+                  } else if (data == 3) {
                     alerta('error', "Ha ocurrido un error");
                     $('.btsavedata').button('reset');
                   } else {
@@ -135,11 +140,9 @@
                 </div>
 
                 <div class="form-group row">
-                  <label class="col-md-4 col-form-label text-right">Contraseña
-                    <button type="button" class="btn btn-icono btn-xs btn-map" data-toggle="tooltip" data-placement="top" data-original-title="Generar contraseña aleatoria" onclick="passwordaleatorio('cliente\[codigo\]')" autocomplete="postal-code"><i class="fa fa-lock"></i></button>
-                  </label>
+                  <label class="col-md-4 col-form-label text-right">Código de cliente</label>
                   <div class="col-md-8">
-                    <input type="text" class="form-control" name="cliente[codigo]" value="<?= $contrasenia_portal ?>" required="" style="max-width:160px" autocomplete="postal-code">
+                    <input type="text" class="form-control" name="cliente[codigo]" value="<?= esc($contrasenia_portal, 'attr') ?>" maxlength="15" placeholder="Opcional" style="max-width:160px" autocomplete="off">
                   </div>
                 </div>
 
@@ -184,6 +187,44 @@
                   <label class="col-md-4 col-form-label text-right">E-mail</label>
                   <div class="col-md-8">
                     <input type="text" class="form-control" name="cliente[correo]" value="<?= $email ?>" autocomplete="email">
+                  </div>
+                </div>
+
+                <div class="form-group row">
+                  <label class="col-md-4 col-form-label text-right">Teléfono fijo</label>
+                  <div class="col-md-8">
+                    <input type="text" class="form-control" name="cliente[telefono]" value="<?= esc($telefono, 'attr') ?>" maxlength="50" style="max-width:220px" autocomplete="tel">
+                  </div>
+                </div>
+
+                <div class="form-group row">
+                  <label class="col-md-4 col-form-label text-right">Tipo de persona</label>
+                  <div class="col-md-8">
+                    <select class="form-control sl2" name="cliente[tipo_persona]" style="max-width:220px">
+                      <option value="FISICA" <?= $tipo_persona === 'MORAL' ? '' : 'selected' ?>>Persona física</option>
+                      <option value="MORAL" <?= $tipo_persona === 'MORAL' ? 'selected' : '' ?>>Persona moral</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group row">
+                  <label class="col-md-4 col-form-label text-right">Origen</label>
+                  <div class="col-md-8">
+                    <input type="text" class="form-control" name="cliente[origen]" value="<?= esc($origen, 'attr') ?>" maxlength="60" placeholder="Cómo llegó el cliente" autocomplete="off">
+                  </div>
+                </div>
+
+                <div class="form-group row">
+                  <label class="col-md-4 col-form-label text-right">Notas</label>
+                  <div class="col-md-8">
+                    <textarea class="form-control" name="cliente[notas]" rows="3"><?= esc($notas) ?></textarea>
+                  </div>
+                </div>
+
+                <div class="form-group row">
+                  <label class="col-md-4 col-form-label text-right">Fecha de alta</label>
+                  <div class="col-md-8">
+                    <div class="form-control" style="border: none;"><?= $creado_en ? esc(date('d/m/Y H:i', strtotime($creado_en))) : '—' ?></div>
                   </div>
                 </div>
 
@@ -240,6 +281,9 @@
         </div>
 
         <div class="tab-pane" id="nav-tab-9">
+        </div>
+
+        <div class="tab-pane" id="nav-tab-10">
         </div>
 
       </div>

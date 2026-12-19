@@ -20,7 +20,33 @@ class ClienteModel extends Model
     protected $useTimestamps = false;
     protected $allowedFields = [
         'nombre', 'estado', 'correo', 'telefono', 'movil', 'cedula', 'pasarela', 'codigo',
-        'direccion_principal', 'sucursal',
+        'direccion_principal', 'sucursal', 'tipo_persona', 'origen', 'notas', 'creado_en',
+    ];
+
+    /** Tipos de persona (F2-1). */
+    public const TIPOS_PERSONA = ['FISICA', 'MORAL'];
+
+    // F2-1: validación del alta y la edición (antes no había ninguna). Los largos son los de las columnas.
+    protected $validationRules = [
+        'nombre'       => 'required|max_length[400]',
+        'tipo_persona' => 'permit_empty|in_list[FISICA,MORAL]',
+        'origen'       => 'permit_empty|max_length[60]',
+        'codigo'       => 'permit_empty|max_length[15]',
+        'telefono'     => 'permit_empty|max_length[50]',
+        'cedula'       => 'permit_empty|max_length[100]',
+        'estado'       => 'permit_empty|in_list[ACTIVO,SUSPENDIDO,RETIRADO]',
+        'sucursal'     => 'permit_empty|is_natural_no_zero',
+    ];
+
+    protected $validationMessages = [
+        'nombre'       => ['required' => 'Indica el nombre del cliente.', 'max_length' => 'El nombre es demasiado largo.'],
+        'tipo_persona' => ['in_list' => 'Tipo de persona no válido (física o moral).'],
+        'origen'       => ['max_length' => 'El origen es demasiado largo (máx. 60).'],
+        'codigo'       => ['max_length' => 'El código de cliente es demasiado largo (máx. 15).'],
+        'telefono'     => ['max_length' => 'El teléfono es demasiado largo (máx. 50).'],
+        'cedula'       => ['max_length' => 'El número de identificación es demasiado largo (máx. 100).'],
+        'estado'       => ['in_list' => 'Estado no válido.'],
+        'sucursal'     => ['is_natural_no_zero' => 'Sucursal no válida.'],
     ];
 
     /**

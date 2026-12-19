@@ -49,11 +49,22 @@
                   </div>
 
 
+              <?php /* F2-1 (D3): "codigo" era la contraseña del portal de clientes ISP; ahora es un código o
+              referencia opcional del cliente (máx. 15). */ ?>
               <div class="form-group row m-b-10">
-                <label class="col-md-3 col-form-label text-md-right">Contraseña Portal</label>
+                <label class="col-md-3 col-form-label text-md-right">Código de cliente</label>
                 <div class="col-md-4">
-                  <input type="text" name="usuarios[codigo]" placeholder="4243Tdp" class="form-control form-control-sm" data-parsley-group="step-1" autocomplete="postal-code" />
-                  <small class="text-warning">Dejar en blanco para que sea automático.</small>
+                  <input type="text" name="usuarios[codigo]" maxlength="15" placeholder="Opcional" class="form-control form-control-sm" data-parsley-group="step-1" autocomplete="off" />
+                </div>
+              </div>
+
+              <div class="form-group row m-b-10">
+                <label class="col-md-3 col-form-label text-md-right">Tipo de persona</label>
+                <div class="col-md-4">
+                  <select name="usuarios[tipo_persona]" class="sl2 form-control form-control-sm" style="width: 100%;">
+                    <option value="FISICA" selected>Persona física</option>
+                    <option value="MORAL">Persona moral</option>
+                  </select>
                 </div>
               </div>
 
@@ -100,6 +111,27 @@
                 <label class="col-md-3 col-form-label text-md-right">E-mail</label>
                 <div class="col-md-8">
                   <input value="" type="text" name="usuarios[correo]" placeholder="jorge@correo.com" class="form-control form-control-sm" data-parsley-group="step-1" autocomplete="email" />
+                </div>
+              </div>
+
+              <div class="form-group row m-b-10">
+                <label class="col-md-3 col-form-label text-md-right">Teléfono fijo</label>
+                <div class="col-md-4">
+                  <input value="" type="text" name="usuarios[telefono]" maxlength="50" placeholder="5550000000" class="form-control form-control-sm" data-parsley-group="step-1" autocomplete="off" />
+                </div>
+              </div>
+
+              <div class="form-group row m-b-10">
+                <label class="col-md-3 col-form-label text-md-right">Origen</label>
+                <div class="col-md-8">
+                  <input value="" type="text" name="usuarios[origen]" maxlength="60" placeholder="Cómo llegó el cliente (recomendación, redes, sitio web...)" class="form-control form-control-sm" data-parsley-group="step-1" autocomplete="off" />
+                </div>
+              </div>
+
+              <div class="form-group row m-b-10">
+                <label class="col-md-3 col-form-label text-md-right">Notas</label>
+                <div class="col-md-8">
+                  <textarea name="usuarios[notas]" rows="3" class="form-control form-control-sm" data-parsley-group="step-1"></textarea>
                 </div>
               </div>
 
@@ -179,7 +211,7 @@
         btnloader('form[name="form-wizard"]', '<i class="far fa-save fa-lg"></i> Registrar Cliente');
         $('#gritter-notice-wrapper').remove();
         if (data.estado == 2) {
-          alerta('error', 'Error usuario no agregado');
+          alerta('error', data.errores ? data.errores.join('<br>') : 'Error usuario no agregado');
 
         } else {
           if (data.mensaje != null) {

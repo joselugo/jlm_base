@@ -30,7 +30,9 @@ class SucursalFilter implements FilterInterface
 
     /**
      * "controlador/metodo" (minúsculas) => [parámetro => tipo].
-     * Tipos: cliente, factura, cotizacion. Un módulo nuevo agrega aquí su tipo y sus rutas.
+     * Tipos: cliente, factura, cotizacion, documento, nota, contacto. Un módulo nuevo agrega aquí su tipo y sus rutas.
+     * (F2-1: documento, nota y contacto; antes las acciones sobre documentos y notas recibían el id del registro
+     * sin revisar la sucursal de su cliente.)
      *
      * (Retirados: servicio en F2-0a2, al quedar sin rutas tras borrar Herramientas en F2-0a1;
      * instalacion en F2-0a5, sin rutas desde F2-0a4 y junto con la tabla instalaciones.)
@@ -39,13 +41,25 @@ class SucursalFilter implements FilterInterface
         // Ficha y pestañas del cliente: "id" es el cliente
         'clientes/detalleuser' => ['id' => 'cliente'],
         'clientes/documentos_cliente' => ['id' => 'cliente'],
-        'clientes/get_documentos_json' => ['id' => 'cliente'],
+        'clientes/contactos_cliente' => ['id' => 'cliente'],
+        'clientes/get_contactos_json' => ['id' => 'cliente'],
         'clientes/get_log_json' => ['id' => 'cliente'],
         'clientes/log_cliente' => ['id' => 'cliente'],
         'clientes/nav_email_sms' => ['id' => 'cliente'],
         'clientes/new_message' => ['id' => 'cliente'],
         'clientes/nuevo_mensaje_cliente' => ['id' => 'cliente'],
         'clientes/modal_new_nota' => ['id' => 'cliente'],
+        // Documentos, notas y contactos del cliente: "id" es el registro (F2-1)
+        'clientes/render_documento_nota' => ['id' => 'documento'],
+        'clientes/modal_edit_documento' => ['id' => 'documento'],
+        'clientes/save_edit_documento_cliente' => ['id' => 'documento'],
+        'clientes/remove_documento' => ['id' => 'documento'],
+        'clientes/delete_documento' => ['id' => 'documento'],
+        'clientes/render_img_nota' => ['id' => 'nota'],
+        'clientes/delete_nota' => ['id' => 'nota'],
+        'clientes/guardar_contacto' => ['id_contacto' => 'contacto'],
+        'clientes/delete_contacto' => ['id_contacto' => 'contacto'],
+        'clientes/principal_contacto' => ['id_contacto' => 'contacto'],
         'finanzas/addpago' => ['id' => 'cliente'],
         // Facturas
         'finanzas/factura_pdf' => ['fc' => 'factura'],
@@ -93,6 +107,9 @@ class SucursalFilter implements FilterInterface
             'cliente'     => $db->table('usuarios2')->select('sucursal')->where('id', $id)->get()->getRow(),
             'factura'     => $db->table('facturas f')->select('u.sucursal')->join('usuarios2 u', 'u.id = f.idcliente')->where('f.id', $id)->get()->getRow(),
             'cotizacion'  => $db->table('cotizaciones')->select('sucursal')->where('id', $id)->get()->getRow(),
+            'documento'   => $db->table('documentos d')->select('u.sucursal')->join('usuarios2 u', 'u.id = d.idcliente')->where('d.id', $id)->get()->getRow(),
+            'nota'        => $db->table('notas n')->select('u.sucursal')->join('usuarios2 u', 'u.id = n.idcliente')->where('n.id', $id)->get()->getRow(),
+            'contacto'    => $db->table('cliente_contactos c')->select('u.sucursal')->join('usuarios2 u', 'u.id = c.id_cliente')->where('c.id', $id)->get()->getRow(),
             default       => null,
         };
 

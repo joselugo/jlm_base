@@ -24,7 +24,7 @@
           <tr class="file_<?= $documento->id; ?>">
             <td><?= $documento->nombre; ?></td>
             <td><?= $documento->asunto; ?></td>
-            <td><a href="clientes/render_documento_nota?nombre=<?= $documento->adjunto; ?>" target="_BLANK"><?= $documento->nombre_real; ?></a></td>
+            <td><a href="clientes/render_documento_nota?id=<?= (int) $documento->id; ?>" target="_BLANK"><?= esc($documento->nombre_real); ?></a></td>
             <td data-order="1615328144"><?= $documento->fechaalta; ?></td>
             <td class=" text-center">
               <a data-toggle="tooltip" title="" class="btn btn-default btn-icon btn-sm" onclick="getmodal('clientes/modal_edit_documento?id=<?= $documento->id; ?>','Editar Documento','md');" data-original-title="Editar"><i class="far fa-edit"></i></a>
@@ -64,16 +64,16 @@
                 <ul class="attached-document clearfix">
                   <li class="fa-camera" style="margin-bottom: 0;">
                     <div class="document-file" style="height: auto;">
-                      <a target="_black" href="clientes/render_img_nota?nombre=<?= $nota->imagen; ?>">
+                      <a target="_blank" href="clientes/render_img_nota?id=<?= (int) $nota->id; ?>">
                         <?php if (strpos($nota->imagen, ".jpg") or strpos($nota->imagen, ".png") or strpos($nota->imagen, ".gif")) : ?>
-                          <img src="clientes/render_img_nota?nombre=<?= $nota->imagen; ?>" alt="No disponible">
+                          <img src="clientes/render_img_nota?id=<?= (int) $nota->id; ?>" alt="No disponible">
                         <?php else : ?>
                           <i class="far fa-eye"></i>
                           <span style="font-size: 10px;"> Ver documento</span>
                         <?php endif ?>
                       </a>
                     </div>
-                    <div class="document-name"><a download="<?= $nota->imagen; ?>" href="clientes/render_img_nota?nombre=<?= $nota->imagen; ?>"><i class="fas fa-download"></i> <?= $nota->adjuntos; ?></a></div>
+                    <div class="document-name"><a download="<?= esc($nota->adjuntos, "attr"); ?>" href="clientes/render_img_nota?id=<?= (int) $nota->id; ?>"><i class="fas fa-download"></i> <?= $nota->adjuntos; ?></a></div>
                   </li>
                 </ul>
               <?php endif ?>

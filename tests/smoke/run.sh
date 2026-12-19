@@ -31,12 +31,12 @@ MIG=$(q "SELECT COUNT(*) FROM migrations")
 { echo "Base de datos destino: $DB_NAME"; echo "Migraciones aplicadas: ${MIG:-ERR}"; } | tee "$OUT/destino.txt"
 [ -z "$MIG" ] && { echo "No se pudo leer migrations en $DB_NAME: aborto sin tocar nada"; exit 2; }
 
-NUCLEO="logsistema loglogin login permiso login_permiso usuarios2 cotizaciones cotizaciones_items facturas operaciones saldos formatos calendar tblconfiguration sucursal productos almacen facturaitems gastos"
+NUCLEO="logsistema loglogin login permiso login_permiso usuarios2 cotizaciones cotizaciones_items facturas operaciones saldos formatos calendar tblconfiguration sucursal productos almacen facturaitems gastos cliente_contactos"
 
 # Punto de extensión (D6): una rama que agrega módulos (p. ej. Eventos) crea tests/smoke/extra.sh con
 #   EXTRA_TABLAS="..."      tablas que también se comparan (conteo, CHECKSUM, AUTO_INCREMENT)
 #   limpieza_extra(){ ...}  borrado de sus registros smoke_ (siempre con WHERE); corre antes que la del núcleo
-# La base no tiene extra.sh: compara solo las 19 tablas del núcleo.
+# La base no tiene extra.sh: compara solo las 20 tablas del núcleo (cliente_contactos desde F2-1).
 EXTRA_TABLAS=""
 limpieza_extra(){ :; }
 [ -f "$S/extra.sh" ] && . "$S/extra.sh"
@@ -85,7 +85,7 @@ q "DELETE FROM facturaitems WHERE idfactura IN (SELECT id FROM facturas WHERE id
    DELETE FROM saldos WHERE idorigen IN (SELECT id FROM facturas WHERE idcliente IN ($CLI)); DELETE FROM facturas WHERE idcliente IN ($CLI);
    DELETE FROM calendar WHERE title $P; DELETE FROM gastos WHERE descripcion $P; DELETE FROM cotizaciones_items WHERE idcotizacion IN (SELECT id FROM (SELECT id FROM cotizaciones WHERE nombres $P) x);
    DELETE FROM cotizaciones WHERE nombres $P; DELETE FROM logsistema WHERE idcliente IN ($CLI) OR operador IN ($OPE) OR log $P;
-   DELETE FROM notas WHERE idcliente IN ($CLI);
+   DELETE FROM notas WHERE idcliente IN ($CLI); DELETE FROM documentos WHERE idcliente IN ($CLI); DELETE FROM cliente_contactos WHERE id_cliente IN ($CLI);
    DELETE FROM usuarios2 WHERE nombre $P; DELETE FROM login_permiso WHERE id_usuario IN ($OPE); DELETE FROM login WHERE username $P;
    DELETE FROM sucursal WHERE sucursal $P; DELETE FROM pasarelaotros WHERE pasarela $P;"
 

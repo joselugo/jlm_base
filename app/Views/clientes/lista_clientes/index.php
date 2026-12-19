@@ -201,6 +201,37 @@
   }
 
 
+  // F2-1 (B6): reactivar un cliente retirado (vuelve a ACTIVO).
+  function reactivar_cliente(id, cliente) {
+    $.confirm({
+      theme: 'supervan',
+      draggable: false,
+      closeIcon: true,
+      escapeKey: false,
+      content: 'Reactivar al cliente <br><b class="text-warning">' + atob(cliente) + '</b>',
+      title: '<i class="far fa-question-circle fa-lg icodialog"></i> REACTIVAR',
+      buttons: {
+        Reactivar: {
+          text: '<i class="fas fa-user-check"></i> Si, reactivar',
+          action: function() {
+            $.post("clientes/reactivar_cliente", {
+                idcliente: id
+              })
+              .done(function(data) {
+                data = JSON.parse(data);
+                if (data.estado == 2) {
+                  alerta('error', 'Error al reactivar al cliente.');
+                } else {
+                  alerta('exito', 'Cliente reactivado correctamente');
+                  updateusuarios();
+                }
+              });
+          }
+        }
+      }
+    });
+  }
+
   $(document).ready(function() {
 
     configtable('#list-usuarios', 'usuarios');
@@ -251,27 +282,35 @@
                 delettxt = '<a data-toggle="tooltip" title="" class="btn btn-default btn-icon btn-sm" onclick="delete_cliente(\'' + coltool[0] + '\',\'' + nombre + '\')" data-original-title="Eliminar">\
                     <i class="far fa-trash-alt"></i>\
                   </a>';
+                // F2-1 (B6): botón Retirar (la función retirar_cliente existía pero nada la llamaba).
                 tools = '\
                 <div>\
                   <a href="#clientes/detalleuser?id=' + coltool[0] + '" class="btn btn-icon btn-sm btn-default" data-toggle="tooltip" data-placement="top" data-original-title="Editar Cliente">\
                     <span class="far  fa-edit"></span>\
+                  </a>\
+                  <a class="btn btn-default btn-icon btn-sm" data-toggle="tooltip" onclick="retirar_cliente(\'' + coltool[0] + '\',\'' + nombre + '\')" data-original-title="Retirar">\
+                    <i class="' + icono + '"></i>\
                   </a>';
                 if (permiso == 3) {
                   tools += delettxt;
                 }
-
-                
-            
+                tools += '</div>';
               } else {
+                // F2-1 (B6): botón Reactivar para los retirados; Eliminar solo con permiso 3, como en los activos.
                 tools = '\
                 <div>\
                   <a href="#clientes/detalleuser?estado=retirado&id=' + coltool[0] + '" class="btn btn-icon btn-sm btn-default" data-toggle="tooltip" data-placement="top" data-original-title="Editar Cliente">\
                     <span class="far  fa-edit"></span>\
                   </a>\
-                  <a data-toggle="tooltip" title="" class="btn btn-default btn-icon btn-sm" onclick="delete_cliente(\'' + coltool[0] + '\',\'' + nombre + '\')" data-original-title="Eliminar">\
+                  <a class="btn btn-default btn-icon btn-sm" data-toggle="tooltip" onclick="reactivar_cliente(\'' + coltool[0] + '\',\'' + nombre + '\')" data-original-title="Reactivar">\
+                    <i class="fas fa-user-check"></i>\
+                  </a>';
+                if (permiso == 3) {
+                  tools += '<a data-toggle="tooltip" title="" class="btn btn-default btn-icon btn-sm" onclick="delete_cliente(\'' + coltool[0] + '\',\'' + nombre + '\')" data-original-title="Eliminar">\
                     <i class="far fa-trash-alt"></i>\
-                  </a>\
-                  </div>';
+                  </a>';
+                }
+                tools += '</div>';
               }
               return tools;
             } else {

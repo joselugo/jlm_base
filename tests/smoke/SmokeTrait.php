@@ -300,6 +300,8 @@ trait SmokeTrait
             "DELETE FROM cotizaciones WHERE nombres $p",
             "DELETE FROM logsistema WHERE idcliente IN ($cli) OR operador IN ($ope) OR log $p",
             "DELETE FROM notas WHERE idcliente IN ($cli)",
+            "DELETE FROM documentos WHERE idcliente IN ($cli)",
+            "DELETE FROM cliente_contactos WHERE id_cliente IN ($cli)",
             "DELETE FROM usuarios2 WHERE nombre $p",
             "DELETE FROM login_permiso WHERE id_usuario IN ($ope)",
             "DELETE FROM login WHERE username $p",

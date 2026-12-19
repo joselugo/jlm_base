@@ -16,8 +16,8 @@ class Cliente extends Entity
         'sucursal' => '?integer',
     ];
 
-    public const ACTIVO             = 'ACTIVO';
-    public const SUSPENDIDO         = 'SUSPENDIDO';
-    public const SUSPENDIDO_SISTEMA = 'SUSPENDIDO SISTEMA'; // lo pone el cron de cortes
-    public const RETIRADO           = 'RETIRADO';
+    public const ACTIVO     = 'ACTIVO';
+    public const SUSPENDIDO = 'SUSPENDIDO';
+    public const RETIRADO   = 'RETIRADO';
+    // F2-1 (D4): sale SUSPENDIDO SISTEMA; lo ponía el cron de cortes ISP, que ya no existe.
 }

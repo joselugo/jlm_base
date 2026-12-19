@@ -84,14 +84,6 @@ class Model_clientes extends Model
 	}
 
 
-	public function new_usuario($data)
-	{
-		$builder = $this->db1->table('usuarios2');
-		$builder->insert($data);
-		$result = $this->db1->affectedRows();
-		$id = $this->db1->insertID();
-		return $result ? $id : false;
-	}
 	// inicio funciones usuarios2
 
 	public function delete_join_facturas_items($idcliente)
@@ -237,11 +229,14 @@ class Model_clientes extends Model
 		$query = $builder->get();
 		return $query ? $query->getRow() : false;
 	}
-	public function get_documentos_cliente()
+	// F2-1: antes no recibía el cliente y la pestaña Documentos de cualquier ficha listaba los documentos de TODOS
+	// los clientes (de todas las sucursales).
+	public function get_documentos_cliente(int $idcliente)
 	{
 		$builder = $this->db1->table('documentos d');
 		$builder->select('d.*,l.nombre');
 		$builder->join('login l', "d.operador=l.id", "left");
+		$builder->where('d.idcliente', $idcliente);
 		$builder->orderBy('d.id DESC');
 		$query = $builder->get();
 		return $query ? $query->getResult() : false;
