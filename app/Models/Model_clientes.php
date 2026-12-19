@@ -56,16 +56,6 @@ class Model_clientes extends Model
 	}
 
 
-	function get_user_private($id_cliente)
-	{
-		$builder = $this->db1->table('tbldatauserprivate');
-		$builder->select('*');
-		$builder->where('iduser', $id_cliente);
-		$query = $builder->get();
-		if ($query != false)	return $query->getRow();
-		else return false;
-	}
-
 	public function get_tipodocumento()
 	{
 
@@ -149,32 +139,6 @@ class Model_clientes extends Model
 		$builder->update($data_cliente);
 		$result = $this->db1->affectedRows();
 		return $result;
-	}
-	public function update_cliente_private($id_cliente, $data_cliente)
-	{
-		$builder = $this->db1->table('tbldatauserprivate');
-		$builder->where('iduser', $id_cliente);
-		$builder->update($data_cliente);
-		$result = $this->db1->affectedRows();
-		return $result;
-	}
-
-	public function insert_cliente_private($data_cliente)
-	{
-		$builder = $this->db1->table('tbldatauserprivate');
-		$builder->insert($data_cliente);
-		$result = $this->db1->affectedRows();
-		return $result;
-	}
-
-	public function check_folio_tabla_private($id_cliente)
-	{
-		$builder = $this->db1->table('tbldatauserprivate');
-		$builder->select('*');
-		$builder->where('iduser', $id_cliente);
-
-		if ($builder->countAllResults() > 0) return true;
-		else return false;
 	}
 	public function update_almacen($idcliente, $data)
 	{

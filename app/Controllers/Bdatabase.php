@@ -32,8 +32,6 @@ class Bdatabase extends BaseController
             $tipoacceso = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso('CREATE_BACKUP'));
             if ($tipoacceso >= 2) {
                 $data['tipoacceso'] = $tipoacceso;
-                $data['tblcolumns'] = $this->model_bdatabase->get_all_columns();
-                $data['table_name'] = $this->model_bdatabase->get_all_tables();
                 $data['MB'] = $this->model_bdatabase->get_size_MB();
                 echo view('basedatos/database', $data);
             } else {
@@ -150,69 +148,6 @@ class Bdatabase extends BaseController
         }
     } */
 
-
-    public function new_campo()
-    {
-        if (isset($_SESSION['id_usuario8291']) && isset($_SESSION['token8291'])) {
-            $tipoacceso = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso('CREATE_BACKUP'));
-            if ($tipoacceso >= 2) {
-                $newcampo = $this->request->getPost('campo');
-                $insert = $this->model_bdatabase->new_campo($newcampo);
-                if ($insert) {
-                    echo 1;
-                } else {
-                    echo 2;
-                }
-            } else {
-                echo acceso_denegado();
-            }
-        } else {
-            echo view('seguridad/login');
-        }
-    }
-
-    public function delete_campo()
-    {
-        if (isset($_SESSION['id_usuario8291']) && isset($_SESSION['token8291'])) {
-            $tipoacceso = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso('CREATE_BACKUP'));
-            if ($tipoacceso >= 1) {
-                $delete_campo = $this->request->getPost('campo');
-                $insert_log = $this->model_log->insert_log("000000", "Base_Datos", "Campo eliminado <b>#" . $delete_campo . " de la tabla usuarios por " . $_SESSION['nombre'] . " </b>", $_SESSION['id_usuario8291']);
-                $delete = $this->model_bdatabase->delete_campo($delete_campo);
-                if ($delete) {
-                    echo 1;
-                } else {
-                    echo 2;
-                }
-            } else {
-                echo acceso_denegado();
-            }
-        } else {
-            echo view('seguridad/login');
-        }
-    }
-
-
-    public function emptytable()
-    {
-        if (isset($_SESSION['id_usuario8291']) && isset($_SESSION['token8291'])) {
-            $tipoacceso = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso('CREATE_BACKUP'));
-            if ($tipoacceso >= 2) {
-                $emptycampo = $this->request->getPost('campo');
-                $delete = $this->model_bdatabase->empytable($emptycampo);
-                $insert_log = $this->model_log->insert_log("000000", "Base_Datos", "Tabla reestablecida <b>#" . $emptycampo . " de la BD Mikrowisp6 por " . $_SESSION['nombre'] . " </b>", $_SESSION['id_usuario8291']);
-                if ($delete) {
-                    echo 1;
-                } else {
-                    echo 2;
-                }
-            } else {
-                echo acceso_denegado();
-            }
-        } else {
-            echo view('seguridad/login');
-        }
-    }
 
     function formatSizeUnits($bytes)
     {

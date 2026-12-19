@@ -16,7 +16,7 @@ final class SmokeBaseLimpiaTest extends CIUnitTestCase
 
     /** Migraciones de la base, en orden (docs/base/HISTORIAL_LIMPIEZA.md). */
     private const MIGRACIONES = ['AmpliarPasswordLogin', 'PlantillasCotizacion', 'ClavePermiso', 'RetirarMenusTelecom',
-        'LimpiezaTelecomTablas', 'LimpiezaTelecomA5', 'PermisosV2Base'];
+        'LimpiezaTelecomTablas', 'LimpiezaTelecomA5', 'PermisosV2Base', 'LimpiezaClientesBase'];
 
     /** Columnas que AdaptarNucleoEventos (F1-3) agrega al núcleo en la rama de Eventos. */
     private const COLUMNAS_EVENTOS = ['calendar' => ['id_evento'], 'cotizaciones' => ['id_evento'], 'facturas' => ['id_evento'],

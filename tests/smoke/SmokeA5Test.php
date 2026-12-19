@@ -19,9 +19,12 @@ final class SmokeA5Test extends CIUnitTestCase
         'perfiles', 'perfilesvoip', 'geocercas', 'instalaciones', 'materiales', 'ticket', 'soporte', 'departamentos',
         'tblavisouser', 'afip', 'zonas', 'credito', 'agenda'];
 
-    /** BASE (tbldatauserprivate, tipodocumento, cloud, mail, meses, fecha_egresos_pagos) y diferidas (D1: F2-2, D2: F2-1). */
-    private const CONSERVADAS = ['tbldatauserprivate', 'tipodocumento', 'cloud', 'mail', 'meses', 'fecha_egresos_pagos',
-        'tmpfactura', 'alquileres', 'usuarios'];
+    /**
+     * BASE (tipodocumento, cloud, mail, meses, fecha_egresos_pagos) y diferidas (D1: F2-2). tbldatauserprivate y
+     * usuarios (D2) se conservaron en a5 y se borraron en F2-1 (LimpiezaClientesBase; lo verifica SmokeClientesLimpiezaTest).
+     */
+    private const CONSERVADAS = ['tipodocumento', 'cloud', 'mail', 'meses', 'fecha_egresos_pagos',
+        'tmpfactura', 'alquileres'];
 
     private const AJUSTES = ['afip_a5', 'afip_crt_homo', 'afip_crt_prod', 'afip_csr_prod', 'afip_homo', 'afip_key_homo', 'afip_key_prod',
         'afip_monotributo', 'afip_punto_venta', 'openfactura_actividad_emisor', 'openfactura_comuna_emisor', 'openfactura_custom',

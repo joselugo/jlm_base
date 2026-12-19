@@ -172,8 +172,6 @@ class Clientes extends BaseController
     if (isset($_SESSION['id_usuario8291'])) {
 
       $tipoacceso = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso('LISTA_CLIENTES'));
-      $tipoaccesodatosprivados = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso('DATOS_CLIENTES_PRIVADOS'));
-
 
       if ($tipoacceso > 0) {
         $id_cliente = $this->request->getGet('id');
@@ -184,8 +182,6 @@ class Clientes extends BaseController
         } else {
           $user_data = $this->model_clientes->get_user_data($id_cliente, $where_permiso_sucursal);
         }
-
-        $user_private = $this->model_clientes->get_user_private($id_cliente);
 
         if ($user_data) {
           $status_cliente = "";
@@ -213,52 +209,8 @@ class Clientes extends BaseController
           $data['email'] = $email = $user_data->correo;
           $data['estatus'] = $status_cliente;
           $data['contrasenia_portal'] = $contrasenia_portal = $user_data->codigo;
-         
-          if ($user_private) {
-            if ($tipoaccesodatosprivados > 0) {
-              $data['netflix_activo'] = $user_private->Netflix_Activo;
-              $data['netflix_datos'] = $user_private->Netflix_Datos;
-              $data['camaras'] = $user_private->Camaras;
-              $data['cableado'] = $user_private->Cableado;
-              $data['wisp'] = $user_private->Wisp;
-              $data['factibilidad'] = $user_private->Factibilidad;
-              $data['referencia1'] = $user_private->Referencia1;
-              $data['referencia2'] = $user_private->Referencia2;
-              $data['colonia'] = $user_private->Colonia;
-              $data['ejecutivo'] = $user_private->Ejecutivo;
-              $data['permisodatos'] = $tipoaccesodatosprivados;
-            } else {
-              $data['netflix_activo'] = "";
-              $data['netflix_datos'] = "";
-              $data['camaras'] = "";
-              $data['cableado'] = $user_private->Cableado;
-              $data['wisp'] = $user_private->Wisp;
-              $data['factibilidad'] = $user_private->Factibilidad;
-              $data['referencia1'] = $user_private->Referencia1;
-              $data['referencia2'] = $user_private->Referencia2;
-              $data['colonia'] = $user_private->Colonia;
-              $data['ejecutivo'] = $user_private->Ejecutivo;
-              $data['permisodatos'] = $tipoaccesodatosprivados;
-            }
-          } else {
-            $data['netflix_activo'] = "";
-            $data['netflix_datos'] = "";
-            $data['camaras'] = "";
-            $data['cableado'] = "";
-            $data['wisp'] = "";
-            $data['factibilidad'] = "";
-            $data['referencia1'] = "";
-            $data['referencia2'] = "";
-            $data['colonia'] = "";
-            $data['ejecutivo'] = "";
-            $data['permisodatos'] = "";
-          }
-
-
-
-
-
-
+          // F2-1: se quitaron los datos privados ISP (tbldatauserprivate: Netflix, cámaras, Wisp...); la vista
+          // ya no los mostraba y la tabla se borra en LimpiezaClientesBase.
           // F2-0a4: avatar de iniciales con color determinista; se quitaron las fechas de facturación,
           // aviso y corte (tblavisouser + crons ISP) y el selector de servicios.
           $data['avatar'] = self::avatar_iniciales($user_data->id_user, $user_data->nombre, '100%', 45);
@@ -574,83 +526,27 @@ class Clientes extends BaseController
 
   public function save_edit_cliente()
   {
-    $tipoaccesodatosprivados = $this->seguridad->verificar_permiso($_SESSION['id_usuario8291'], $this->seguridad->clave_permiso('DATOS_CLIENTES_PRIVADOS'));
     if ($this->seguridad->Acceso('LISTA_CLIENTES', 'ESCRITURA', $_SESSION['id_usuario8291'])) {
       $idcliente = $this->request->getGet('idcliente');
-      $cliente_codigo = $this->request->getPost('cliente[codigo]');
-      $cliente_cedula = $this->request->getPost('cliente[cedula]');
       $cliente_nombre = $this->request->getPost('cliente[nombre]');
-      $cliente_direccion_principal = $this->request->getPost('cliente[direccion_principal]');
-      $cliente_movil = $this->request->getPost('cliente[movil]');
-      $cliente_correo = $this->request->getPost('cliente[correo]');
-     /* $cliente_Netflix_Activo = $this->request->getPost('cliente[Netflix_Activo]');
-      $cliente_Netflix_Datos = $this->request->getPost('cliente[Netflix_Datos]');
-      $cliente_Camaras = $this->request->getPost('cliente[Camaras]');
-      $cliente_TV = $this->request->getPost('cliente[TV]');
-      $cliente__Cableado = $this->request->getPost('cliente[_Cableado]');
-      $cliente_Wisp = $this->request->getPost('cliente[Wisp]');
-      $cliente_Factibilidad = $this->request->getPost('cliente[Factibilidad]');
-      $cliente_Referencia1 = $this->request->getPost('cliente[Referencia1]');
-      $cliente_Referencia2 = $this->request->getPost('cliente[Referencia2]');
-      $cliente_Colonia = $this->request->getPost('cliente[Colonia]');
-      $cliente_Ejecutivo = $this->request->getPost('cliente[Ejecutivo]');
-      $zona = $this->request->getPost('pre[zona]');*/
       $data_cliente = [
         'nombre' => $cliente_nombre,
-        'correo' => $cliente_correo,
-       // 'telefono' => $cliente_telefono,
-        'movil' => $cliente_movil,
-        'cedula' => $cliente_cedula,
-      //  'pasarela' => $cliente_pasarela,
-        'codigo' => $cliente_codigo,
-        'direccion_principal' => $cliente_direccion_principal,
+        'correo' => $this->request->getPost('cliente[correo]'),
+        'movil' => $this->request->getPost('cliente[movil]'),
+        'cedula' => $this->request->getPost('cliente[cedula]'),
+        'codigo' => $this->request->getPost('cliente[codigo]'),
+        'direccion_principal' => $this->request->getPost('cliente[direccion_principal]'),
       ];
-
-      if ($tipoaccesodatosprivados > 0) {
-        $data_cliente_private = [
-          'iduser' => $idcliente,
-        //  'Netflix_Activo' => $cliente_Netflix_Activo,
-        //  'Netflix_Datos' => $cliente_Netflix_Datos,
-        //  'Camaras' => $cliente_Camaras,
-        //  'Cableado' => $cliente__Cableado,
-        //  'Wisp' => $cliente_Wisp,
-        //  'Factibilidad' => $cliente_Factibilidad,
-        //  'Referencia1' => $cliente_Referencia1,
-        //  'Referencia2' => $cliente_Referencia2,
-        //  'Colonia' => $cliente_Colonia,
-        //  'Ejecutivo' => $cliente_Ejecutivo,
-        ];
-      } else {
-        $data_cliente_private = [
-          'iduser' => $idcliente,
-          //'Cableado' => $cliente__Cableado,
-         // 'Wisp' => $cliente_Wisp,
-         // 'Factibilidad' => $cliente_Factibilidad,
-         // 'Referencia1' => $cliente_Referencia1,
-         // 'Referencia2' => $cliente_Referencia2,
-         // 'Colonia' => $cliente_Colonia,
-         // 'Ejecutivo' => $cliente_Ejecutivo,
-        ];
-      }
+      // F2-1: se quitaron los datos privados ISP (tbldatauserprivate y el permiso DATOS_CLIENTES_PRIVADOS); su
+      // guardado ya estaba comentado y forzaba la respuesta de éxito. update_cliente devuelve las filas
+      // afectadas: guardar sin cambios (0) también es éxito, como antes.
       $result_save_cliente = $this->model_clientes->update_cliente($idcliente, $data_cliente);
-
-      $check_folio_tabla_privados = $this->model_clientes->check_folio_tabla_private($idcliente);
-      if ($check_folio_tabla_privados) {
-
-     //   $result_save_cliente_private = $this->model_clientes->update_cliente_private($idcliente, $data_cliente_private);
-      } else {
-     //   $result_save_cliente_private = $this->model_clientes->insert_cliente_private($data_cliente_private);
-      }
-
-     $result_save_cliente_private=true;
-      if ($result_save_cliente > 0 or $result_save_cliente_private > 0) {
+      if ($result_save_cliente >= 0) {
         $txt_log = "Datos editados del cliente";
-        $insert_log = $this->model_log->insert_log($idcliente, "cliente", $txt_log, $_SESSION['id_usuario8291']);
+        $this->model_log->insert_log($idcliente, "cliente", $txt_log, $_SESSION['id_usuario8291']);
         echo $cliente_nombre;
-      } else if ($result_save_cliente == 0 && $result_save_cliente_private == 0) {
-        echo 2;
       } else {
-        echo 3;
+        echo 2;
       }
     }
   }

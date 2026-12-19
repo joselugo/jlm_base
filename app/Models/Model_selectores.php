@@ -275,43 +275,6 @@ class Model_selectores extends Model
         }
     }
 
-    public function get_all_columns()
-    {
-        $builder = $this->db1->table('information_schema.columns');
-        $builder->select('column_name');
-        $builder->where('table_name', 'usuarios2');
-        $builder->where('table_schema', 'Mikrowisp6');
-        $query = $builder->get();
-        if ($query != false) {
-            $row = $query->getResult();
-            $option = "";
-            foreach ($row as $items) {
-                $option .= "<option value='" . $items->column_name . "'>" . $items->column_name . "</option>";
-            }
-            return $option;
-        } else {
-            return false;
-        }
-    }
-
-    public function get_all_tables()
-    {
-        $builder = $this->db1->table('information_schema.tables');
-        $builder->select('table_name');
-        $builder->where('table_schema', 'Mikrowisp6');
-        $query = $builder->get();
-        if ($query != false) {
-            $row = $query->getResult();
-            $option = "";
-            foreach ($row as $items) {
-                $option .= "<option value='" . $items->table_name . "'>" . $items->table_name . "</option>";
-            }
-            return $option;
-        } else {
-            return false;
-        }
-    }
-
     function get_usuarios()
     {
         $builder = $this->db1->table('login');
